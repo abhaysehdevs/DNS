@@ -10,6 +10,7 @@ import {
     Globe, Star, RefreshCw, Undo2, ArrowUpRight, Sparkles, ExternalLink
 } from 'lucide-react';
 import { convertToWebP } from '@/lib/image-utils';
+import { generateProductSeo } from '@/lib/seo-generator';
 
 // --- Interfaces ---
 interface ProductVariant {
@@ -322,6 +323,100 @@ export default function ProductsAdminPage() {
             p.slug?.toLowerCase() === slugToCheck.toLowerCase() && 
             p.id !== currentProduct.id
         );
+    };
+
+    // --- Instant per-product SEO (no API) ---
+    const handleAutoFillSeoFromProduct = () => {
+        if (!currentProduct.name) {
+            alert('Please enter a product name first.');
+            return;
+        }
+        const seo = generateProductSeo({
+            id: currentProduct.id || currentProduct.name,
+            name: currentProduct.name,
+            description: currentProduct.description,
+            category: currentProduct.category,
+            brand: currentProduct.brand,
+            sku: currentProduct.sku,
+            model_number: currentProduct.model_number,
+            retail_price: currentProduct.retail_price,
+            primaryImage: currentProduct.image,
+            specifications: currentProduct.specifications || {},
+        });
+        setCurrentProduct(prev => ({
+            ...prev,
+            meta_title: seo.meta_title,
+            meta_description: seo.meta_description,
+            meta_keywords: seo.meta_keywords,
+            seo_title: seo.meta_title,
+            seo_description: seo.meta_description,
+            seo_keywords: seo.meta_keywords,
+            og_image_url: prev.og_image_url || seo.og_image_url || prev.og_image_url,
+        }));
+    };
+
+    const [bulkSeoRunning, setBulkSeoRunning] = useState(false);
+    const [bulkSeoProgress, setBulkSeoProgress] = useState({ done: 0, total: 0, failed: 0 });
+
+    const handleBulkAutoFillSeo = async (opts: { overwrite: boolean }) => {
+        const activeList = products.filter(p => !p.deleted_at);
+        const confirmMsg = opts.overwrite
+            ? `Auto-generate and OVERWRITE SEO fields for ALL ${activeList.length} active products? Existing meta_title / description / keywords will be replaced with newly generated unique values from each product's data.`
+            : `Auto-generate SEO for products that are MISSING meta fields (will not overwrite existing SEO). Affects up to ${activeList.length} products.`;
+        if (!confirm(confirmMsg)) return;
+
+        setBulkSeoRunning(true);
+        setBulkSeoProgress({ done: 0, total: activeList.length, failed: 0 });
+        let done = 0;
+        let failed = 0;
+
+        for (const p of activeList) {
+            try {
+                const hasExisting = !!(p.meta_title || p.meta_description || p.meta_keywords);
+                if (hasExisting && !opts.overwrite) {
+                    done++;
+                    setBulkSeoProgress({ done, total: activeList.length, failed });
+                    continue;
+                }
+                const seo = generateProductSeo({
+                    id: p.id,
+                    name: p.name,
+                    description: p.description,
+                    category: p.category,
+                    brand: p.brand,
+                    sku: p.sku,
+                    model_number: p.model_number,
+                    retail_price: p.retail_price,
+                    primaryImage: p.image,
+                    specifications: p.specifications || {},
+                });
+                const { error } = await supabase
+                    .from('products')
+                    .update({
+                        meta_title: seo.meta_title,
+                        meta_description: seo.meta_description,
+                        meta_keywords: seo.meta_keywords,
+                        seo_title: seo.meta_title,
+                        seo_description: seo.meta_description,
+                        seo_keywords: seo.meta_keywords,
+                        og_image_url: p.og_image_url || seo.og_image_url || null,
+                    })
+                    .eq('id', p.id);
+                if (error) failed++;
+            } catch {
+                failed++;
+            }
+            done++;
+            setBulkSeoProgress({ done, total: activeList.length, failed });
+        }
+
+        setBulkSeoRunning(false);
+        alert(`SEO bulk fill complete.\nProcessed: ${done}/${activeList.length}\nFailed: ${failed}`);
+        // Reload list to reflect saved SEO
+        try {
+            const { data } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+            if (data) setProducts(data as any);
+        } catch {}
     };
 
     // --- AI SEO Generator ---
@@ -714,14 +809,14 @@ Provide a JSON object with:
             )}
 
             {/* --- Header --- */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
-                <div>
-                    <h1 className="text-4xl font-black text-[#18181B] flex items-center gap-4">
-                        <Box className="text-[#966E2E]" size={40} /> Inventory Master
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-6 mb-4 md:mb-8">
+                <div className="w-full md:w-auto">
+                    <h1 className="text-xl sm:text-2xl md:text-4xl font-black text-[#18181B] flex items-center gap-2 md:gap-4">
+                        <Box className="text-[#966E2E] shrink-0" size={28} /> Inventory Master
                     </h1>
-                    <p className="text-[#71717A] text-sm mt-2 font-medium tracking-wide uppercase">Manage professional grade listings & global stock</p>
+                    <p className="text-[#71717A] text-[10px] sm:text-xs md:text-sm mt-1 md:mt-2 font-medium tracking-wide uppercase">Manage listings & global stock</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-4">
+                <div className="flex flex-wrap items-center gap-2 md:gap-4 w-full md:w-auto">
                     {/* View Mode Toggle */}
                     <div className="bg-white border border-[#E8E2D5] p-1 rounded-2xl flex items-center shadow-xs">
                         <button
@@ -754,9 +849,27 @@ Provide a JSON object with:
                     >
                         <Download size={16} /> EXPORT CSV
                     </button>
-                    <button 
+                    <button
+                        onClick={() => handleBulkAutoFillSeo({ overwrite: false })}
+                        disabled={bulkSeoRunning}
+                        title="Auto-generate unique SEO (title/description/keywords) for products missing it. Does not overwrite existing SEO."
+                        className="bg-white hover:bg-[#FAF9F5] border border-[#E8E2D5] text-[#966E2E] px-4 sm:px-6 py-3 rounded-2xl flex items-center gap-2 text-[10px] font-black uppercase tracking-wider transition-all shadow-xs disabled:opacity-60"
+                    >
+                        {bulkSeoRunning
+                            ? <><Loader2 size={14} className="animate-spin" /> SEO {bulkSeoProgress.done}/{bulkSeoProgress.total}</>
+                            : <><Sparkles size={14} /> Auto-fill SEO</>}
+                    </button>
+                    <button
+                        onClick={() => handleBulkAutoFillSeo({ overwrite: true })}
+                        disabled={bulkSeoRunning}
+                        title="Overwrite SEO for ALL products with freshly generated unique values based on current product data."
+                        className="bg-[#FAF9F5] hover:bg-white border border-[#966E2E]/40 text-[#966E2E] px-4 sm:px-6 py-3 rounded-2xl flex items-center gap-2 text-[10px] font-black uppercase tracking-wider transition-all shadow-xs disabled:opacity-60"
+                    >
+                        <RefreshCw size={14} /> Rebuild All
+                    </button>
+                    <button
                         onClick={handleAddNew}
-                        className="bg-[#966E2E] hover:bg-[#7D5A25] text-white px-8 py-3 rounded-2xl flex items-center gap-3 text-sm font-black shadow-sm transition-all active:scale-95"
+                        className="bg-[#966E2E] hover:bg-[#7D5A25] text-white px-6 sm:px-8 py-3 rounded-2xl flex items-center gap-3 text-sm font-black shadow-sm transition-all active:scale-95"
                     >
                         <Plus size={20} strokeWidth={3} /> NEW LISTING
                     </button>
@@ -1023,27 +1136,27 @@ Provide a JSON object with:
 
             {/* --- Professional Form Modal (Reliable Direct Render - No Ghost Overlay) --- */}
             {showForm && (
-                <div 
-                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150"
+                <div
+                    className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150"
                     onClick={(e) => {
                         if (e.target === e.currentTarget && !formLoading) setShowForm(false);
                     }}
                 >
-                    <div className="relative w-full max-w-6xl bg-white border border-[#E8E2D5] rounded-3xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-150">
+                    <div className="relative w-full max-w-6xl bg-white border-0 sm:border border-[#E8E2D5] rounded-none sm:rounded-3xl overflow-hidden shadow-2xl h-full sm:h-auto sm:max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-150">
                         {/* Modal Header */}
-                        <div className="p-6 md:p-8 border-b border-[#E8E2D5] flex justify-between items-center bg-white z-10 shrink-0">
-                            <div>
-                                <div className="text-[10px] font-black text-[#966E2E] uppercase tracking-[0.3em] mb-1 flex items-center gap-2">
-                                    <Zap size={14} fill="currentColor" /> Professional Listing Engine
+                        <div className="p-3 sm:p-6 md:p-8 border-b border-[#E8E2D5] flex justify-between items-center bg-white z-10 shrink-0 sticky top-0">
+                            <div className="min-w-0">
+                                <div className="text-[9px] sm:text-[10px] font-black text-[#966E2E] uppercase tracking-[0.3em] mb-0.5 sm:mb-1 flex items-center gap-2">
+                                    <Zap size={12} fill="currentColor" /> <span className="hidden sm:inline">Professional Listing Engine</span><span className="sm:hidden">Listing</span>
                                 </div>
-                                <h2 className="text-2xl md:text-3xl font-black text-[#18181B]">{isEditing ? 'Sync Listing' : 'Initialize Product'}</h2>
+                                <h2 className="text-base sm:text-2xl md:text-3xl font-black text-[#18181B] truncate">{isEditing ? 'Sync Listing' : 'Initialize Product'}</h2>
                             </div>
-                            <div className="flex items-center gap-3">
-                                <button 
-                                    onClick={() => setShowForm(false)} 
-                                    className="w-10 h-10 bg-[#FAF9F5] border border-[#E8E2D5] rounded-full flex items-center justify-center text-[#71717A] hover:text-[#18181B] transition-all"
+                            <div className="flex items-center gap-3 shrink-0">
+                                <button
+                                    onClick={() => setShowForm(false)}
+                                    className="w-9 h-9 sm:w-10 sm:h-10 bg-[#FAF9F5] border border-[#E8E2D5] rounded-full flex items-center justify-center text-[#71717A] hover:text-[#18181B] transition-all"
                                 >
-                                    <X size={20} />
+                                    <X size={18} />
                                 </button>
                             </div>
                         </div>
@@ -1062,27 +1175,29 @@ Provide a JSON object with:
                         )}
 
                         {/* Tab Navigation */}
-                        <div className="flex px-6 md:px-8 gap-8 border-b border-[#E8E2D5] bg-[#FAF9F5] overflow-x-auto shrink-0">
+                        <div className="flex px-3 sm:px-6 md:px-8 gap-4 sm:gap-8 border-b border-[#E8E2D5] bg-[#FAF9F5] overflow-x-auto shrink-0 no-scrollbar">
                             {[
-                                { id: 'basic', label: 'Identity & Pricing', icon: Info },
-                                { id: 'details', label: 'Detailed Specs', icon: Settings },
-                                { id: 'media', label: 'Media Assets', icon: ImageIcon },
-                                { id: 'variants', label: 'Manage Variants', icon: Layers },
-                                { id: 'seo', label: 'SEO Metadata', icon: Globe }
+                                { id: 'basic', label: 'Identity & Pricing', shortLabel: 'Basic', icon: Info },
+                                { id: 'details', label: 'Detailed Specs', shortLabel: 'Specs', icon: Settings },
+                                { id: 'media', label: 'Media Assets', shortLabel: 'Media', icon: ImageIcon },
+                                { id: 'variants', label: 'Manage Variants', shortLabel: 'Variants', icon: Layers },
+                                { id: 'seo', label: 'SEO Metadata', shortLabel: 'SEO', icon: Globe }
                             ].map(tab => (
-                                <button 
+                                <button
                                     key={tab.id}
                                     type="button"
                                     onClick={() => setActiveTab(tab.id as any)}
-                                    className={`py-4 flex items-center gap-2.5 text-[10px] font-black uppercase tracking-widest transition-all relative ${activeTab === tab.id ? 'text-[#966E2E]' : 'text-[#71717A] hover:text-[#18181B]'}`}
+                                    className={`py-3 sm:py-4 flex items-center gap-1.5 sm:gap-2.5 text-[10px] font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${activeTab === tab.id ? 'text-[#966E2E]' : 'text-[#71717A] hover:text-[#18181B]'}`}
                                 >
-                                    <tab.icon size={15} /> {tab.label}
+                                    <tab.icon size={14} />
+                                    <span className="hidden sm:inline">{tab.label}</span>
+                                    <span className="sm:hidden">{tab.shortLabel}</span>
                                     {activeTab === tab.id && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#966E2E] rounded-full" />}
                                 </button>
                             ))}
                         </div>
 
-                        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 md:p-8 space-y-8 bg-white">
+                        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3 sm:p-6 md:p-8 space-y-5 sm:space-y-8 bg-white">
                             
                             {/* --- Tab Content: Basic --- */}
                             {activeTab === 'basic' && (
@@ -1352,15 +1467,25 @@ Provide a JSON object with:
                                             <h3 className="text-xl font-black text-[#18181B]">Search Engine Optimization (SEO)</h3>
                                             <p className="text-[#71717A] text-[10px] uppercase font-bold tracking-widest mt-0.5">Custom meta titles, descriptions, keyword indexing & Google previews</p>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={handleGenerateSeoWithAi}
-                                            disabled={aiGeneratingSeo}
-                                            className="px-5 py-2.5 bg-[#FAF9F5] hover:bg-[#F3EFE6] border border-[#E8E2D5] text-[#966E2E] rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all disabled:opacity-50"
-                                        >
-                                            {aiGeneratingSeo ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-                                            Generate SEO with AI
-                                        </button>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={handleAutoFillSeoFromProduct}
+                                                title="Instant: derive unique title / description / keywords from this product's name, category, brand, specs, and price. No API call."
+                                                className="px-4 py-2.5 bg-[#966E2E] hover:bg-[#7D5A25] text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all"
+                                            >
+                                                <Zap size={14} /> Auto-fill from Product
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleGenerateSeoWithAi}
+                                                disabled={aiGeneratingSeo}
+                                                className="px-4 py-2.5 bg-[#FAF9F5] hover:bg-[#F3EFE6] border border-[#E8E2D5] text-[#966E2E] rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all disabled:opacity-50"
+                                            >
+                                                {aiGeneratingSeo ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                                                AI Rewrite
+                                            </button>
+                                        </div>
                                     </div>
 
                                     {/* Google SERP Live Snippet Preview */}

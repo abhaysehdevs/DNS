@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Product } from '@/lib/data';
 import { useAppStore } from '@/lib/store';
@@ -64,20 +64,21 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
     const { scrollY } = useScroll();
     const headerY = useTransform(scrollY, [0, 200], [0, -20]);
 
+    // SSR preloads products with 60s revalidate — skip redundant client refetch on initial paint.
+    // If server fetch returned empty (fallback to local), refresh once from Supabase.
     useEffect(() => {
-        async function refreshProducts() {
+        if (initialProducts && initialProducts.length > 0) return;
+        let cancelled = false;
+        (async () => {
             try {
                 const { data } = await supabase.from('products').select('*');
-                if (data && data.length > 0) {
-                    const mappedProducts: Product[] = data.map((p: any) => normalizeProduct(p));
-                    setProducts(mappedProducts);
+                if (!cancelled && data && data.length > 0) {
+                    setProducts(data.map((p: any) => normalizeProduct(p)));
                 }
-            } catch (err) {
-                // Keep preloaded products
-            }
-        }
-        refreshProducts();
-    }, []);
+            } catch {}
+        })();
+        return () => { cancelled = true; };
+    }, [initialProducts]);
 
     useEffect(() => {
         const cat = searchParams.get('cat');
@@ -109,29 +110,44 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
         router.push('/shop', { scroll: false });
     };
 
-    const filteredProducts = products
-        .filter((product) => {
-            const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
-            const matchesCategory = selectedCategory === 'All' || (() => {
-                const selClean = selectedCategory.toLowerCase().trim();
-                const catObj = ALL_STORE_CATEGORIES.find(c => 
-                    c.key.toLowerCase() === selClean || 
-                    c.label.toLowerCase() === selClean || 
-                    c.aliases.includes(selClean)
-                );
-                const validAliases = catObj ? catObj.aliases : [selClean];
+    const categoryCounts = useMemo(() => {
+        const counts: Record<string, number> = { All: products.length };
+        for (const cat of ALL_STORE_CATEGORIES) {
+            if (cat.key === 'All') continue;
+            let n = 0;
+            for (const p of products) {
+                const prodCat = (p.category || '').toLowerCase().trim();
+                if (cat.aliases.some(a => prodCat.includes(a) || a.includes(prodCat))) n++;
+            }
+            counts[cat.key] = n;
+        }
+        return counts;
+    }, [products]);
+
+    const filteredProducts = useMemo(() => {
+        const searchLower = searchQuery.toLowerCase();
+        const selClean = selectedCategory.toLowerCase().trim();
+        const catObj = selectedCategory === 'All' ? null : ALL_STORE_CATEGORIES.find(c =>
+            c.key.toLowerCase() === selClean ||
+            c.label.toLowerCase() === selClean ||
+            c.aliases.includes(selClean)
+        );
+        const validAliases = catObj ? catObj.aliases : [selClean];
+
+        const list = products.filter((product) => {
+            if (searchLower && !product.name.toLowerCase().includes(searchLower)) return false;
+            if (selectedCategory !== 'All') {
                 const prodCat = (product.category || '').toLowerCase().trim();
-                return validAliases.some(alias => prodCat.includes(alias) || alias.includes(prodCat));
-            })();
-            const matchesPrice = isRetail ? (product.retailPrice <= priceRange && product.retailPrice >= minPrice) : true;
-            const matchesStock = inStockOnly ? product.inStock : true;
-            return matchesSearch && matchesCategory && matchesPrice && matchesStock;
-        })
-        .sort((a, b) => {
-            // Push out-of-stock products to the bottom
+                if (!validAliases.some(alias => prodCat.includes(alias) || alias.includes(prodCat))) return false;
+            }
+            if (isRetail && (product.retailPrice > priceRange || product.retailPrice < minPrice)) return false;
+            if (inStockOnly && !product.inStock) return false;
+            return true;
+        });
+
+        list.sort((a, b) => {
             if (a.inStock && !b.inStock) return -1;
             if (!a.inStock && b.inStock) return 1;
-
             if (sortBy === 'priceAsc') {
                 const priceA = isRetail ? a.retailPrice : (a.wholesalePrice ?? 0);
                 const priceB = isRetail ? b.retailPrice : (b.wholesalePrice ?? 0);
@@ -142,10 +158,12 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
                 return priceB - priceA;
             } else if (sortBy === 'nameAsc') {
                 return a.name.localeCompare(b.name);
-            } else {
-                return 0;
             }
+            return 0;
         });
+
+        return list;
+    }, [products, searchQuery, selectedCategory, priceRange, minPrice, inStockOnly, sortBy, isRetail]);
 
     return (
         <div className="min-h-screen bg-surface-2 text-text-primary pt-2 sm:pt-4 md:pt-6 pb-20 selection:bg-gold-primary/30 overflow-x-hidden">
@@ -245,12 +263,7 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
                                                            selectedCategory.toLowerCase() === cat.label.toLowerCase() ||
                                                            cat.aliases.includes(selectedCategory.toLowerCase());
                                         const Icon = cat.icon;
-                                        const count = cat.key === 'All' 
-                                            ? products.length 
-                                            : products.filter(p => {
-                                                const prodCat = (p.category || '').toLowerCase().trim();
-                                                return cat.aliases.some(a => prodCat.includes(a) || a.includes(prodCat));
-                                            }).length;
+                                        const count = categoryCounts[cat.key] ?? 0;
                                         return (
                                             <button
                                                 key={cat.key}

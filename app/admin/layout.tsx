@@ -334,20 +334,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             {/* Main Content */}
             <main className="flex-1 flex flex-col min-w-0 bg-[#FAF9F5] relative">
-                <header className="h-16 border-b border-[#E8E2D5] bg-white/80 backdrop-blur sticky top-0 z-30 px-6 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
+                <header className="h-14 md:h-16 border-b border-[#E8E2D5] bg-white/80 backdrop-blur sticky top-0 z-30 px-3 md:px-6 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 md:gap-4 min-w-0">
                         <button
                             onClick={() => setIsMobileMenuOpen(true)}
-                            className="mr-2 text-[#71717A] hover:text-[#18181B] md:hidden p-1 rounded-lg hover:bg-[#FAF9F5]"
+                            className="text-[#71717A] hover:text-[#18181B] md:hidden p-1.5 rounded-lg hover:bg-[#FAF9F5] shrink-0"
                         >
-                            <Menu size={24} />
+                            <Menu size={22} />
                         </button>
-                        <h1 className="text-xl font-bold capitalize text-[#18181B]">
+                        <h1 className="text-sm md:text-xl font-bold capitalize text-[#18181B] truncate">
                             {pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}
                         </h1>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-1.5 md:gap-4 shrink-0">
                         <div className="hidden md:flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full font-medium">
                             <span className="relative flex h-2 w-2">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -386,7 +386,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
                                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        className="absolute right-0 mt-2 w-80 bg-white border border-[#E8E2D5] rounded-xl shadow-xl overflow-hidden z-50 origin-top-right"
+                                        className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-sm sm:w-80 bg-white border border-[#E8E2D5] rounded-xl shadow-xl overflow-hidden z-50 origin-top-right"
                                     >
                                         <div className="p-3 border-b border-[#E8E2D5] flex justify-between items-center bg-[#FAF9F5]">
                                             <h3 className="text-sm font-semibold text-[#18181B]">Notifications</h3>
@@ -438,7 +438,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     </div>
                 </header>
 
-                <div className="p-6 md:p-8 flex-1 overflow-y-auto overflow-x-hidden">
+                <div className="p-3 sm:p-4 md:p-8 flex-1 overflow-y-auto overflow-x-hidden">
                     {children}
                 </div>
             </main>

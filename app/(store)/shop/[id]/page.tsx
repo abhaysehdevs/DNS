@@ -7,6 +7,7 @@ import { SITE_CONFIG, getAbsoluteUrl } from '@/lib/site-config';
 import { detectRealBrandAndMpn } from '@/lib/taxonomy';
 import { getSanitizedDescription, getSanitizedProductTitle } from '@/lib/product-copy';
 import { RETURN_POLICY } from '@/lib/policies';
+import { withGeneratedSeoFallback } from '@/lib/seo-generator';
 
 export const dynamicParams = true;
 
@@ -45,39 +46,18 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 
     const shortTitle = getSanitizedProductTitle(rawProduct.name);
     const brandInfo = detectRealBrandAndMpn(rawProduct.name, rawProduct.brand, rawProduct.sku);
-    
-    // Prioritize meta_title / seo_title if set in admin
-    let fullTitle = rawProduct.meta_title || rawProduct.seo_title;
-    if (!fullTitle) {
-        fullTitle = `${shortTitle} | Dinanath & Sons`;
-        if (fullTitle.length > 65) {
-            const words = shortTitle.split(' ');
-            let cur = '';
-            for (const w of words) {
-                if ((cur + (cur ? ' ' : '') + w).length <= 44) {
-                    cur = cur + (cur ? ' ' : '') + w;
-                } else {
-                    break;
-                }
-            }
-            fullTitle = `${cur || shortTitle.slice(0, 44).trim()} | Dinanath & Sons`;
-        }
-    }
 
-    // Description: prioritize meta_description / seo_description
-    const cleanDesc = getSanitizedDescription(rawProduct);
-    let description = rawProduct.meta_description || rawProduct.seo_description || cleanDesc;
-    if (description.length > 165 && !rawProduct.meta_description) {
-        const sub = description.slice(0, 150);
-        const lastSpace = sub.lastIndexOf(' ');
-        description = (lastSpace > 100 ? sub.slice(0, lastSpace) : sub).trim() + '.';
-    }
-    
-    const rawImage = rawProduct.og_image_url || rawProduct.primaryImage || rawProduct.image || rawProduct.image_url || '/placeholder.jpg';
+    // Per-product SEO: admin-authored fields win, otherwise auto-generate unique
+    // title/description/keywords from the product so every item has distinct metadata.
+    const seo = withGeneratedSeoFallback(rawProduct as any);
+    const fullTitle = seo.meta_title;
+    const description = seo.meta_description;
+    const keywords = seo.meta_keywords || undefined;
+
+    const rawImage = seo.og_image_url || rawProduct.primaryImage || rawProduct.image || rawProduct.image_url || '/placeholder.jpg';
     const image = rawImage.startsWith('http') ? rawImage : getAbsoluteUrl(rawImage);
     const canonicalSlug = getCanonicalProductSlug(rawProduct);
     const canonicalUrl = rawProduct.canonical_url || getAbsoluteUrl(`/shop/${canonicalSlug}`);
-    const keywords = rawProduct.meta_keywords || rawProduct.seo_keywords || undefined;
 
     return {
         title: fullTitle,
@@ -128,8 +108,9 @@ export default async function ProductPage(props: { params: Promise<{ id: string 
     const normalized = normalizeProduct(rawProduct);
     const category = normalized.category || 'Jewellery Tools';
     const categorySlug = toSlug(category);
-    
-    let rawImage = normalized.primaryImage || normalized.image || '/placeholder.jpg';
+    const seo = withGeneratedSeoFallback({ ...rawProduct, ...normalized } as any);
+
+    let rawImage = seo.og_image_url || normalized.primaryImage || normalized.image || '/placeholder.jpg';
     if (rawImage.toLowerCase().endsWith('.jfif')) {
         rawImage = rawImage.replace(/\.jfif$/i, '.jpg');
     }
@@ -147,9 +128,9 @@ export default async function ProductPage(props: { params: Promise<{ id: string 
     const productSchema: Record<string, any> = {
         "@context": "https://schema.org",
         "@type": "Product",
-        "name": normalized.meta_title || shortTitle,
-        "image": [normalized.og_image_url || absoluteImage],
-        "description": normalized.meta_description || normalized.seo_description || cleanDesc,
+        "name": seo.meta_title || shortTitle,
+        "image": [seo.og_image_url || absoluteImage],
+        "description": seo.meta_description || cleanDesc,
         "sku": normalized.sku || `DNS-${normalized.id.slice(0, 8)}`,
         "brand": {
             "@type": "Brand",

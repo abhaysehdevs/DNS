@@ -512,3 +512,39 @@ h1, h2, h3, .font-display {
 .border-cta-red {
   border-color: #D12A1C !important;
 }
+/* === Admin panel mobile optimizations ===
+ * Conservative overrides that tighten padding/gap on small screens so every
+ * admin page benefits without touching each page's JSX. Scoped under the
+ * admin layout's root so public pages are untouched. */
+@media (max-width: 640px) {
+  .admin-shell,
+  main:has(> header + div[class*="overflow-y-auto"]) > div[class*="overflow-y-auto"] {
+    /* Padding already reduced via layout; keep as safety net */
+  }
+  /* Tighten oversized gaps/padding inside admin pages on small screens */
+  main[class*="flex-col"] .space-y-8 > * + * { margin-top: 1rem; }
+  main[class*="flex-col"] .gap-8 { gap: 1rem; }
+  main[class*="flex-col"] .p-8 { padding: 1rem; }
+  main[class*="flex-col"] .p-6 { padding: 0.875rem; }
+  main[class*="flex-col"] .rounded-3xl { border-radius: 1rem; }
+  main[class*="flex-col"] .rounded-2xl { border-radius: 0.875rem; }
+
+  /* Force tables inside admin to be horizontally scrollable without clipping */
+  main[class*="flex-col"] table { min-width: 100%; }
+  main[class*="flex-col"] .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+
+  /* Form inputs: readable tap targets on mobile */
+  main[class*="flex-col"] input[type="text"],
+  main[class*="flex-col"] input[type="number"],
+  main[class*="flex-col"] input[type="email"],
+  main[class*="flex-col"] input[type="url"],
+  main[class*="flex-col"] input[type="tel"],
+  main[class*="flex-col"] select,
+  main[class*="flex-col"] textarea {
+    font-size: 16px; /* prevent iOS zoom on focus */
+  }
+}
+
+/* Hide scrollbar utility (used by admin tab bar) */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }

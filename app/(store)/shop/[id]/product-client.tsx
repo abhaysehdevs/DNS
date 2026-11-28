@@ -148,27 +148,35 @@ export default function ProductClient({ id, initialProduct }: { id: string; init
         fetchProduct();
     }, [id, isRetail, viewProduct, product]);
 
-    if (loading) return <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center"><Loader2 className="animate-spin text-[#966E2E]" size={48} /></div>;
-    if (!product) return <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center text-[#18181B] uppercase tracking-widest text-xs">Product Not Found</div>;
-
-
-    const gallery = getProductGallery(product);
-    const isWishlisted = wishlist.includes(product.id);
+    const gallery = product ? getProductGallery(product) : [];
+    const galleryLength = gallery.length;
 
     useEffect(() => {
         if (!isLightboxOpen) return;
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') setIsLightboxOpen(false);
-            if (e.key === 'ArrowRight' && gallery.length > 1) {
-                setSelectedMediaIndex((prev) => (prev + 1) % gallery.length);
+            if (e.key === 'ArrowRight' && galleryLength > 1) {
+                setSelectedMediaIndex((prev) => (prev + 1) % galleryLength);
             }
-            if (e.key === 'ArrowLeft' && gallery.length > 1) {
-                setSelectedMediaIndex((prev) => (prev - 1 + gallery.length) % gallery.length);
+            if (e.key === 'ArrowLeft' && galleryLength > 1) {
+                setSelectedMediaIndex((prev) => (prev - 1 + galleryLength) % galleryLength);
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isLightboxOpen, gallery.length]);
+    }, [isLightboxOpen, galleryLength]);
+
+    useEffect(() => {
+        if (isLightboxOpen) {
+            document.body.style.overflow = 'hidden';
+            return () => { document.body.style.overflow = 'unset'; };
+        }
+    }, [isLightboxOpen]);
+
+    if (loading) return <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center"><Loader2 className="animate-spin text-[#966E2E]" size={48} /></div>;
+    if (!product) return <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center text-[#18181B] uppercase tracking-widest text-xs">Product Not Found</div>;
+
+    const isWishlisted = wishlist.includes(product.id);
 
     const activeDisplayImage = (selectedVariant && selectedVariant.image) 
         ? selectedVariant.image 
@@ -708,7 +716,7 @@ export default function ProductClient({ id, initialProduct }: { id: string; init
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 select-none"
+                        className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 select-none"
                         onClick={() => setIsLightboxOpen(false)}
                     >
                         {/* Top Bar */}
