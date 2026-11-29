@@ -47,7 +47,7 @@ export const RETURN_POLICY = {
 export const SHIPPING_POLICY = {
     title: 'Shipping & Delivery Policy',
     freeShippingThreshold: SITE_CONFIG.shipping.freeShippingThreshold,
-    freeShippingLabel: 'Free Shipping on orders above ₹1,999',
+    freeShippingLabel: 'Free Shipping on orders of ₹2,000 and above',
     standardShippingRate: SITE_CONFIG.shipping.standardShippingRate,
     standardShippingCharge: SITE_CONFIG.shipping.standardShippingRate,
     

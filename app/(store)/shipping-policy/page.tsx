@@ -6,13 +6,13 @@ import { SHIPPING_POLICY } from '@/lib/policies';
 
 export const metadata: Metadata = {
     title: 'Shipping & Delivery Policy | Dinanath & Sons',
-    description: 'Find details on our 24-48h dispatch, pan-India delivery zones (1-10 days), free shipping threshold (₹1,999), and heavy machinery surface freight.',
+    description: 'Find details on our 24-48h dispatch, pan-India delivery zones (1-10 days), free shipping on orders of ₹2,000+, and heavy machinery surface freight.',
     alternates: {
         canonical: getAbsoluteUrl('/shipping-policy'),
     },
     openGraph: {
         title: 'Shipping & Delivery Policy | Dinanath & Sons',
-        description: 'Find details on our 24-48h dispatch, pan-India delivery zones (1-10 days), free shipping threshold (₹1,999), and heavy machinery surface freight.',
+        description: 'Find details on our 24-48h dispatch, pan-India delivery zones (1-10 days), free shipping on orders of ₹2,000+, and heavy machinery surface freight.',
         url: getAbsoluteUrl('/shipping-policy'),
         type: 'website',
     },

@@ -68,17 +68,11 @@ export default function TermsPage() {
                     <div className="space-y-2 pb-5 border-b border-[#E8E2D5]">
                         <h3 className="text-sm sm:text-base font-bold text-[#966E2E] uppercase tracking-wider flex items-center gap-2">
                             <span className="w-6 h-6 rounded-md bg-[#FAF9F5] border border-[#E8E2D5] text-[#966E2E] flex items-center justify-center text-xs font-mono">3</span>
-                            Pricing, GST Invoicing & Input Tax Credit (ITC)
+                            Pricing & Billing
                         </h3>
                         <div className="text-xs text-[#52525B] leading-relaxed space-y-2">
                             <p>
-                                <strong>Currency:</strong> All prices listed on the website are denominated in <strong>Indian Rupees (INR)</strong>. 
-                            </p>
-                            <p>
-                                <strong>Statutory GST Compliance:</strong> Dinanath & Sons operates in strict compliance with the <strong>Central Goods and Services Tax (CGST) Act, 2017</strong>, Integrated Goods and Services Tax (IGST) Act, and applicable State GST legislation. Statutory Goods and Services Tax (GST) is levied at the prescribed rates based on the Harmonized System of Nomenclature (HSN) codes of the respective tools or industrial machinery.
-                            </p>
-                            <p>
-                                <strong>B2B Tax Invoices:</strong> For registered commercial entities seeking to claim <strong>Input Tax Credit (ITC)</strong>, a valid Goods and Services Tax Identification Number (GSTIN) and legal business name must be provided at the time of checkout. Once an invoice has been registered and generated through our GST accounting system, changes to GSTIN details cannot be made for that transaction.
+                                <strong>Currency:</strong> All prices listed on the website are denominated in <strong>Indian Rupees (INR)</strong>.
                             </p>
                             <p>
                                 <strong>Price Adjustments:</strong> We make every effort to maintain accurate catalog pricing. However, due to raw material price fluctuations (e.g., steel, brass, precious metals) or inadvertent typographical errors, we reserve the right to correct prices or cancel an order prior to dispatch upon promptly notifying the purchaser.

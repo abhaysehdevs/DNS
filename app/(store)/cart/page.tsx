@@ -510,7 +510,7 @@ export default function CartPage() {
                                             <div className="space-y-2 max-w-md mx-auto">
                                                 <h3 className="text-2xl font-black uppercase text-[#18181B] tracking-tight">Login Required to Order</h3>
                                                 <p className="text-xs text-[#52525B] font-bold uppercase tracking-wider leading-relaxed">
-                                                    To complete your order, ensure GST invoicing, and track delivery status, please sign in or register your Dinanath & Sons account.
+                                                    To complete your order and track delivery status, please sign in or register your Dinanath & Sons account.
                                                 </p>
                                             </div>
                                             <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto pt-2">
@@ -562,7 +562,7 @@ export default function CartPage() {
 
                                             <div className="space-y-2">
                                                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#52525B] ml-2">Order Notes / Custom Requirements</label>
-                                                <input className="w-full h-14 bg-[#FAF9F5] border border-[#E8E2D5] rounded-2xl px-5 text-[#18181B] placeholder-[#A1A1AA] focus:border-[#966E2E] focus:outline-none transition-all font-medium text-xs" placeholder="e.g., Specific courier preference or gst invoice request" value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} />
+                                                <input className="w-full h-14 bg-[#FAF9F5] border border-[#E8E2D5] rounded-2xl px-5 text-[#18181B] placeholder-[#A1A1AA] focus:border-[#966E2E] focus:outline-none transition-all font-medium text-xs" placeholder="e.g., Specific courier preference or packaging note" value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} />
                                             </div>
                                         </form>
                                     )}
@@ -587,7 +587,7 @@ export default function CartPage() {
                                     <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-[0.2em] text-[#52525B]">
                                          <span>Shipping & Freight</span>
                                          <span className={shippingCost === 0 ? 'text-emerald-700 font-black' : 'text-[#18181B] tabular-nums font-black'}>
-                                             {shippingCost === 0 ? 'FREE DELIVERY' : <Currency value={shippingCost} />}
+                                             {shippingCost === 0 ? 'FREE (Order ₹2,000+)' : <Currency value={shippingCost} />}
                                          </span>
                                      </div>
                                      {appliedCoupon && (
@@ -600,10 +600,6 @@ export default function CartPage() {
                                              <span className="tabular-nums font-black">- <Currency value={discountAmount} /></span>
                                          </div>
                                      )}
-                                     <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-[0.2em] text-[#52525B]">
-                                         <span>GST & Taxes</span>
-                                         <span className="text-[#18181B] tabular-nums font-black">All Inclusive</span>
-                                     </div>
                                 </div>
 
                                 <div className="pt-6 border-t border-[#E8E2D5] mb-8">

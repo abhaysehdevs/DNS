@@ -38,7 +38,7 @@ export function ProductCard({
                         />
                     </div>
                     <div className="p-3 border-t border-[#E8E2D5] text-left">
-                        <h4 className="text-[10px] font-bold text-[#18181B] truncate group-hover:text-[#966E2E] transition-colors uppercase tracking-wide">{product.name}</h4>
+                        <h4 className="text-[10px] font-bold text-[#18181B] group-hover:text-[#966E2E] transition-colors uppercase tracking-wide break-words">{product.name}</h4>
                         <div className="mt-1">
                             {isPriceInvalid ? (
                                 <span className="text-[9px] font-bold text-[#D12A1C] uppercase">Out of Stock</span>
@@ -101,7 +101,7 @@ export function ProductCard({
             <div className="p-2 sm:p-3 flex flex-col flex-1 relative z-10 text-left justify-between">
                 <div>
                     <Link href={productUrl}>
-                        <h3 className="font-bold text-[#18181B] text-[10px] sm:text-xs md:text-sm leading-snug uppercase tracking-wide group-hover:text-[#966E2E] transition-colors duration-300 line-clamp-2 h-7 sm:h-8 mb-1">
+                        <h3 className="font-bold text-[#18181B] text-[10px] sm:text-xs md:text-sm leading-snug uppercase tracking-wide group-hover:text-[#966E2E] transition-colors duration-300 mb-1 break-words">
                             {product.name}
                         </h3>
                     </Link>

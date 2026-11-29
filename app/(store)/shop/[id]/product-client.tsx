@@ -386,7 +386,6 @@ export default function ProductClient({ id, initialProduct }: { id: string; init
                                 ) : (
                                     <>
                                         <span className="text-xl sm:text-3xl md:text-4xl font-black text-[#18181B] tracking-tight">₹{activePrice.toLocaleString('en-IN')}</span>
-                                        <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider">Inclusive of GST</span>
                                     </>
                                 )}
                             </div>
@@ -639,12 +638,11 @@ export default function ProductClient({ id, initialProduct }: { id: string; init
                         </div>
 
                         {/* TRUST STRIP BAR */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+                        <div className="grid grid-cols-3 gap-4 pt-2">
                             {[
                                 { label: "Fast Shipping", desc: "Pan India", icon: Truck },
                                 { label: "Strict Quality", desc: "Inspected Tools", icon: RotateCcw },
                                 { label: "Secure Payment", desc: "100% Protected", icon: Lock },
-                                { label: "GST Invoice", desc: "B2B Input Credit", icon: FileText }
                             ].map((item, i) => (
                                 <div key={i} className="bg-white border border-[#E8E2D5] rounded-xl p-3.5 flex flex-col items-center text-center shadow-xs">
                                     <item.icon size={18} className="text-[#966E2E] mb-2" />

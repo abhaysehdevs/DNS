@@ -56,16 +56,16 @@ export const SITE_CONFIG = {
         'https://maps.google.com/?q=Dinanath+%26+Sons+Maliwara+Chandni+Chowk+Delhi+110006'
     ],
     
-    // Tax & Compliance (DECISION NEEDED Defaults)
+    // Tax & Compliance
     tax: {
-        gstInclusive: true, // Display prices are inclusive of GST
-        gstin: process.env.NEXT_PUBLIC_GSTIN || '', // Available on tax invoices
-        defaultGstRate: 18,
+        gstInclusive: false,
+        gstin: process.env.NEXT_PUBLIC_GSTIN || '',
+        defaultGstRate: 0,
     },
-    
+
     // Shipping Defaults
     shipping: {
-        freeShippingThreshold: 1999, // INR
+        freeShippingThreshold: 2000, // INR — free shipping on orders ₹2,000 and above
         standardShippingRate: 99, // INR below threshold
         handlingTimeDays: { min: 1, max: 2 }, // 24-48 hours
         handlingTimeHeavyDays: { min: 3, max: 5 }, // Heavy machinery

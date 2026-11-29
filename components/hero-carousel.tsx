@@ -255,7 +255,7 @@ export function HeroCarousel({ products }: HeroCarouselProps) {
                                         {formatInr(activeProduct.retailPrice)}
                                     </div>
                                     <div className="text-[10.5px] text-[#71717A]">
-                                        Inclusive of GST · Available for immediate dispatch
+                                        Available for immediate dispatch
                                     </div>
                                 </div>
                                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#7A541E] bg-[#FAF9F5] border border-[#E8E2D5] hover:border-[#966E2E] px-3.5 py-2 rounded-xl transition-all shadow-2xs">

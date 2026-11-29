@@ -5,7 +5,7 @@ import { useAppStore } from '@/lib/store';
 
 export function Ticker() {
     const { currencyData } = useAppStore();
-    const threshold = 5000 * currencyData.rate;
+    const threshold = 2000 * currencyData.rate;
     const formattedThreshold = `${currencyData.symbol}${threshold.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
     const messages = [

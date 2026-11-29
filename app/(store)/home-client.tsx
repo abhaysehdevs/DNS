@@ -255,7 +255,7 @@ export function HomeClient() {
                             </div>
                             <div className="flex-1 min-w-0">
                                 <span className="text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Pan-India</span>
-                                <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#18181B] mt-0.5 truncate">Free Shipping Over ₹1,999</h4>
+                                <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#18181B] mt-0.5 truncate">Free Shipping on Orders ₹2,000+</h4>
                                 <p className="text-[9.5px] text-[#71717A] truncate">Direct insured delivery from Chandni Chowk</p>
                             </div>
                         </div>
@@ -267,7 +267,7 @@ export function HomeClient() {
                             <div className="flex-1 min-w-0">
                                 <span className="text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">Wholesale MOQ</span>
                                 <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#18181B] mt-0.5 truncate">B2B Manufacturing Deals</h4>
-                                <p className="text-[9.5px] text-[#71717A] truncate">Up to 25% margin savings with GST invoice</p>
+                                <p className="text-[9.5px] text-[#71717A] truncate">Up to 25% margin savings for workshops</p>
                             </div>
                         </div>
                     </div>

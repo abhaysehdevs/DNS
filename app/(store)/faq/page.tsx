@@ -6,13 +6,13 @@ import { SHIPPING_POLICY, RETURN_POLICY } from '@/lib/policies';
 
 export const metadata: Metadata = {
     title: 'Frequently Asked Questions (FAQ) & Store Policies | Dinanath & Sons',
-    description: 'Find answers about order dispatch, pan-India delivery timelines, 7-day replacement guarantee, GST invoices, and workshop machinery freight.',
+    description: 'Find answers about order dispatch, pan-India delivery timelines, 7-day replacement guarantee, and workshop machinery freight.',
     alternates: {
         canonical: getAbsoluteUrl('/faq'),
     },
     openGraph: {
         title: 'Frequently Asked Questions (FAQ) & Store Policies | Dinanath & Sons',
-        description: 'Find answers about order dispatch, pan-India delivery timelines, 7-day replacement guarantee, GST invoices, and workshop machinery freight.',
+        description: 'Find answers about order dispatch, pan-India delivery timelines, 7-day replacement guarantee, and workshop machinery freight.',
         url: getAbsoluteUrl('/faq'),
         type: 'website',
     },
@@ -68,13 +68,9 @@ const FAQ_SECTIONS = [
         ]
     },
     {
-        category: "Orders, Payments & B2B Tax Invoices",
+        category: "Orders & Payments",
         icon: FileText,
         items: [
-            {
-                question: "Do you issue official GST Tax Invoices for B2B input tax credit?",
-                answer: "Yes, 100% of our shipments are accompanied by official GST Tax Invoices. Enter your registered business name and 15-digit GSTIN during checkout to have your invoice generated with B2B input tax credit."
-            },
             {
                 question: "What payment methods are accepted?",
                 answer: "We accept all conventional Indian digital payment methods through Razorpay: UPI (Google Pay, PhonePe, Paytm, BHIM), Credit and Debit Cards (Visa, MasterCard, RuPay), Net Banking across 50+ banks, and NEFT/RTGS bank transfers for large wholesale orders."

@@ -159,7 +159,7 @@ const DESC_TEMPLATES = [
     (n: string, c: string, uses: string, aud: string, extras: string) =>
         `Professional-grade ${n} built for ${uses}.${extras} Preferred choice of ${aud}. Pan-India delivery from ${BRAND_FALLBACK}, ${LOCATION}.`,
     (n: string, c: string, uses: string, aud: string, extras: string) =>
-        `Shop ${n} online at ${BRAND_FALLBACK}. Ideal for ${uses}.${extras} GST invoice, bulk pricing, and reliable shipping to ${aud} nationwide.`,
+        `Shop ${n} online at ${BRAND_FALLBACK}. Ideal for ${uses}.${extras} Bulk pricing and reliable shipping to ${aud} nationwide.`,
     (n: string, c: string, uses: string, aud: string, extras: string) =>
         `${n} — ${c} selected for ${uses}.${extras} Available for retail and wholesale buyers from ${LOCATION}.`,
 ];

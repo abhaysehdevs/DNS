@@ -6,7 +6,14 @@ export async function POST(req: Request) {
         const { type } = body;
 
         const resendApiKey = process.env.RESEND_API_KEY;
-        const supportEmail = 'info@dinanathandsons.com';
+        // Primary recipient — set via env (ADMIN_NOTIFICATION_EMAIL in Vercel).
+        // Falls back to the public support inbox if the env var is not set.
+        const supportEmail = process.env.ADMIN_NOTIFICATION_EMAIL || 'info@dinanathandsons.com';
+        // FormSubmit endpoint used as a zero-config fallback when Resend
+        // is not configured in the environment. First order after deploy
+        // triggers an activation email the owner must confirm; every
+        // subsequent submission is relayed straight to the inbox.
+        const formsubmitEndpoint = `https://formsubmit.co/ajax/${encodeURIComponent(supportEmail)}`;
 
         let subject = '';
         let htmlContent = '';
@@ -140,44 +147,62 @@ export async function POST(req: Request) {
             `;
         }
 
+        // 1. Prefer Resend when a key is configured.
         if (resendApiKey) {
-            // Trigger actual Resend API email transmission
-            const response = await fetch('https://api.resend.com/emails', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${resendApiKey}`
-                },
-                body: JSON.stringify({
-                    from: 'Dinanath & Sons <onboarding@resend.dev>',
-                    to: supportEmail,
-                    subject: subject,
-                    html: htmlContent
-                })
-            });
+            try {
+                const response = await fetch('https://api.resend.com/emails', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${resendApiKey}`
+                    },
+                    body: JSON.stringify({
+                        from: 'Dinanath & Sons <onboarding@resend.dev>',
+                        to: supportEmail,
+                        subject,
+                        html: htmlContent
+                    })
+                });
 
-            const responseData = await response.json();
-            if (!response.ok) {
-                console.error('Resend API failed:', responseData);
-                return NextResponse.json({ error: 'Resend API failed to transmit email' }, { status: response.status });
+                const responseData = await response.json();
+                if (response.ok) {
+                    return NextResponse.json({ success: true, via: 'resend', id: responseData.id });
+                }
+                console.error('Resend failed, falling back to FormSubmit:', responseData);
+            } catch (e) {
+                console.error('Resend threw, falling back to FormSubmit:', e);
             }
+        }
 
-            return NextResponse.json({ success: true, message: 'Email sent successfully via Resend', id: responseData.id });
-        } else {
-            // In Sandbox / Dev mode without keys, log transaction diagnostics to terminal
-            console.log('\n==================================================');
-            console.log('[MAILER SANDBOX SIMULATION]');
-            console.log(`To: ${supportEmail}`);
-            console.log(`Subject: ${subject}`);
-            console.log('HTML Body Layout Generated Successfully:');
-            console.log(htmlContent.trim().substring(0, 500) + '...\n[Body Truncated]');
-            console.log('==================================================\n');
-
-            return NextResponse.json({ 
-                success: true, 
-                simulated: true, 
-                message: 'SMTP Resend key not configured. Mock diagnostics logged successfully to server terminal.' 
+        // 2. FormSubmit fallback — works without any API key. It needs a
+        // one-time activation click on the first email the owner receives.
+        try {
+            const fsRes = await fetch(formsubmitEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    _subject: subject,
+                    _template: 'box',
+                    _captcha: 'false',
+                    message: htmlContent.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+                    htmlBody: htmlContent,
+                    rawPayload: JSON.stringify(body),
+                }),
             });
+            const fsData = await fsRes.json().catch(() => ({}));
+            if (fsRes.ok && (fsData.success === 'true' || fsData.success === true)) {
+                return NextResponse.json({ success: true, via: 'formsubmit' });
+            }
+            // FormSubmit returns 200 with instructions on first use — surface that.
+            return NextResponse.json({
+                success: fsRes.ok,
+                via: 'formsubmit',
+                note: 'FormSubmit requires a one-time activation click on the first email.',
+                data: fsData,
+            }, { status: fsRes.ok ? 200 : 502 });
+        } catch (e: any) {
+            console.error('All email channels failed:', e);
+            return NextResponse.json({ error: 'No email channel available', detail: e.message }, { status: 500 });
         }
 
     } catch (err: any) {

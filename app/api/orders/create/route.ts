@@ -31,6 +31,7 @@ export async function POST(req: Request) {
         const fullAddress = `${shippingAddress}${pincode && pincode !== 'N/A' && !shippingAddress.includes(pincode) ? ` (Pincode: ${pincode})` : ''}`;
 
         // 1. Insert order record with schema resilience
+        let orderInsertError: string | null = null;
         try {
             const { error } = await supabase.from('orders').upsert({
                 id: orderId,
@@ -51,7 +52,6 @@ export async function POST(req: Request) {
 
             if (error) {
                 console.warn('Orders initial upsert warning:', error.message);
-                // Fallback attempt with minimal core columns if optional columns like discount_amount/type are missing in Postgres
                 const { error: retryError } = await supabase.from('orders').upsert({
                     id: orderId,
                     customer_name: customerName,
@@ -62,13 +62,15 @@ export async function POST(req: Request) {
                     status: 'pending',
                     payment_method: paymentMethod
                 }, { onConflict: 'id' });
-                
+
                 if (retryError) {
                     console.error('Order fallback insert error:', retryError);
+                    orderInsertError = retryError.message;
                 }
             }
-        } catch (e) {
+        } catch (e: any) {
             console.error('Exception writing to orders table:', e);
+            orderInsertError = e?.message || String(e);
         }
 
         // 2. Insert order items
@@ -130,7 +132,15 @@ export async function POST(req: Request) {
             // Ignore notification failure
         }
 
-        return NextResponse.json({ success: true, orderId });
+        return NextResponse.json({
+            success: !orderInsertError,
+            orderId,
+            persisted: !orderInsertError,
+            error: orderInsertError || undefined,
+            hint: orderInsertError
+                ? 'Order could not be written to the orders table. Likely cause: Row-Level Security policy blocks anon inserts, or the SUPABASE_SERVICE_ROLE_KEY env var is not configured in production. Check Supabase > Auth > Policies on the orders and order_items tables.'
+                : undefined,
+        });
     } catch (error: any) {
         console.error('Error in /api/orders/create:', error);
         return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });

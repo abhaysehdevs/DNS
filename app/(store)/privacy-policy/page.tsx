@@ -53,7 +53,6 @@ export default function PrivacyPolicyPage() {
                         </p>
                         <ul className="list-disc pl-5 text-xs text-[#52525B] space-y-1.5 mt-2">
                             <li><strong>Personal & Business Identification:</strong> Full name, company / workshop name, contact telephone number, mobile number, and email address.</li>
-                            <li><strong>GST & Tax Invoicing Data:</strong> Goods and Services Tax Identification Number (GSTIN), business legal entity name, and billing address for issuing official GST tax invoices.</li>
                             <li><strong>Shipping & Delivery Details:</strong> Physical workshop or residential delivery address, landmark, PIN code, and recipient contact credentials.</li>
                             <li><strong>Order & Transaction Records:</strong> Purchased item IDs, quantities, order date, total transaction value, and payment method selected.</li>
                             <li><strong>Technical & Browsing Data:</strong> Internet Protocol (IP) address, browser type, operating system, device identifiers, and browsing activity collected via session cookies.</li>
@@ -87,7 +86,7 @@ export default function PrivacyPolicyPage() {
                         </p>
                         <ul className="list-disc pl-5 text-xs text-[#52525B] space-y-1.5 mt-2">
                             <li>Fulfilling, processing, and dispatching orders placed through the website.</li>
-                            <li>Generating statutory GST Tax Invoices and maintaining commercial accounting records in compliance with Indian tax laws.</li>
+                            <li>Maintaining commercial accounting records as required by Indian law.</li>
                             <li>Transmitting order updates, live Air Waybill (AWB) courier tracking details, and dispatch confirmations via SMS, WhatsApp, and Email.</li>
                             <li>Providing technical customer support, machine installation consultation, and defect resolution.</li>
                             <li>Preventing fraudulent transactions and ensuring overall website security.</li>
@@ -138,7 +137,7 @@ export default function PrivacyPolicyPage() {
                             Data Retention & Security Measures
                         </h3>
                         <p className="text-xs text-[#52525B] leading-relaxed">
-                            We retain transaction and billing records for the period mandated under the <strong>Companies Act, 2013</strong> and the <strong>Central Goods and Services Tax Act, 2017</strong> (statutorily up to 8 financial years for GST audits). All data repositories are protected using modern firewall architectures, restricted administrative credentials, encrypted session tokens, and encrypted database instances to safeguard against unauthorized access or disclosure.
+                            We retain transaction and billing records for the period mandated under the <strong>Companies Act, 2013</strong> and applicable record-keeping statutes. All data repositories are protected using modern firewall architectures, restricted administrative credentials, encrypted session tokens, and encrypted database instances to safeguard against unauthorized access or disclosure.
                         </p>
                     </div>
 

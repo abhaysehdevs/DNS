@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-    ArrowRight, MessageCircle, Wrench, Cog, Sparkles, 
-    Droplets, Package, ShieldCheck, Truck, Receipt, History, 
-    X, ChevronRight, CheckCircle2 
+import {
+    ArrowRight, MessageCircle, Wrench, Cog, Sparkles,
+    Droplets, Package, ShieldCheck, Truck, Receipt, History,
+    X, ChevronRight, CheckCircle2, Flame, Award
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { SITE_CONFIG } from '@/lib/site-config';
@@ -45,19 +45,21 @@ const DEFAULT_HERO_CONFIG: HeroConfig = {
     announcementMessage: '',
     trustItems: [
         { id: 'since1960', label: 'Since 1960', sublabel: '3 generations of trade', enabled: true },
-        { id: 'gst', label: 'GST invoice', sublabel: 'For B2B and wholesale orders', enabled: true },
-        { id: 'shipping', label: 'Ships across India', sublabel: 'Insured dispatch from Delhi', enabled: true },
+        { id: 'wholesale', label: 'Wholesale rates', sublabel: 'For workshops & retailers', enabled: true },
+        { id: 'shipping', label: 'Ships across India', sublabel: 'Free on orders ₹2,000+', enabled: true },
         { id: 'catalog', label: '80+ products', sublabel: 'Tools, machines, consumables', enabled: true }
     ]
 };
 
-// 5 core category quick shortcuts corresponding to catalog categories
+// Full catalog range — every category listed under /shop/category/*
 const CATEGORY_SHORTCUTS = [
-    { name: 'Hand Tools', href: '/shop/category/hand-tools', icon: Wrench },
-    { name: 'Machines', href: '/shop/category/machines', icon: Cog },
-    { name: 'Polishing', href: '/shop/category/polishing', icon: Sparkles },
-    { name: 'Cleaning', href: '/shop/category/chemicals', icon: Droplets },
-    { name: 'Packaging', href: '/shop/category/packaging', icon: Package }
+    { name: 'Hand Tools', href: '/shop/category/hand-tools', icon: Wrench, keys: ['tools', 'hand-tools'] },
+    { name: 'Machinery', href: '/shop/category/machines', icon: Cog, keys: ['machinery', 'machines'] },
+    { name: 'Polishing & Buffs', href: '/shop/category/polishing', icon: Sparkles, keys: ['consumables', 'polishing', 'buffs'] },
+    { name: 'Cleaning & Flux', href: '/shop/category/chemicals', icon: Droplets, keys: ['chemicals', 'cleaning', 'flux'] },
+    { name: 'Packaging & Display', href: '/shop/category/packaging', icon: Package, keys: ['packaging', 'display'] },
+    { name: 'Casting & Melting', href: '/shop/category/casting-metallurgy', icon: Flame, keys: ['casting', 'metallurgy'] },
+    { name: 'Certified Bullion', href: '/shop/category/bullion', icon: Award, keys: ['bullion', 'coins', 'bars'] },
 ];
 
 export function Hero() {
@@ -158,18 +160,37 @@ export function Hero() {
                     // Column might not exist yet; fall through
                 }
 
-                // If not enough flagged, fallback to newest in-stock products
+                // If not enough flagged, build a dynamic cross-category showcase so the
+                // hero carousel features the FULL range of what the store sells, not
+                // just the newest arrivals in one category.
                 if (candidateProducts.length < 2) {
-                    const { data: newest } = await supabase
+                    const { data: pool } = await supabase
                         .from('products')
-                        .select('id, name, retail_price, in_stock, image, category, sku, specifications')
+                        .select('id, name, retail_price, in_stock, image, category, sku, specifications, created_at')
                         .eq('in_stock', true)
                         .gt('retail_price', 0)
                         .order('created_at', { ascending: false })
-                        .limit(6);
+                        .limit(60);
 
-                    if (newest && newest.length > 0) {
-                        candidateProducts = newest;
+                    if (pool && pool.length > 0) {
+                        // Pick one newest product per category key, then fill up to 7 slots
+                        const buckets = new Map<string, any>();
+                        for (const p of pool) {
+                            const cat = (p.category || 'other').toLowerCase().trim();
+                            const bucket = CATEGORY_SHORTCUTS.find(s =>
+                                s.keys.some(k => cat.includes(k) || k.includes(cat))
+                            )?.name || cat;
+                            if (!buckets.has(bucket)) buckets.set(bucket, p);
+                        }
+                        candidateProducts = Array.from(buckets.values()).slice(0, 7);
+                        // Pad with remaining newest if we still have fewer than needed
+                        if (candidateProducts.length < 4) {
+                            const taken = new Set(candidateProducts.map(c => c.id));
+                            for (const p of pool) {
+                                if (candidateProducts.length >= 6) break;
+                                if (!taken.has(p.id)) candidateProducts.push(p);
+                            }
+                        }
                     }
                 }
 
@@ -345,7 +366,7 @@ export function Hero() {
                                     <div key={item.id} className="flex items-start gap-2.5">
                                         <div className="w-7 h-7 rounded-lg bg-white border border-[#E8E2D5] flex items-center justify-center shrink-0 text-[#966E2E] mt-0.5">
                                             {item.id === 'since1960' && <History size={14} />}
-                                            {item.id === 'gst' && <Receipt size={14} />}
+                                            {item.id === 'wholesale' && <Receipt size={14} />}
                                             {item.id === 'shipping' && <Truck size={14} />}
                                             {item.id === 'catalog' && <CheckCircle2 size={14} />}
                                         </div>

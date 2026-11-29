@@ -61,7 +61,7 @@ export async function POST(req: Request) {
         } else if (lower.includes('machine') || lower.includes('dust collector') || lower.includes('sand blast') || lower.includes('recovery')) {
             advice = '⚙️ **Workshop Machinery**: Our **Sand Blasting & Dual Dust Collector Machine** is engineered with a 2.5 HP copper wound motor and 500 CFM vacuum suction to capture and recover microscopic gold dust while texturing precious metal surfaces.';
         } else if (lower.includes('wholesale') || lower.includes('b2b') || lower.includes('bulk') || lower.includes('moq') || lower.includes('workshop')) {
-            advice = '📦 **B2B Workshop Procurement**: Dinanath & Sons provides manufacturer-direct wholesale rates and official GST tax invoices for goldsmith workshops, casting factories, and retail showrooms across India. Contact our Chandni Chowk trade desk on WhatsApp: +91 9953435647.';
+            advice = '📦 **B2B Workshop Procurement**: Dinanath & Sons provides manufacturer-direct wholesale rates for goldsmith workshops, casting factories, and retail showrooms across India. Contact our Chandni Chowk trade desk on WhatsApp: +91 9953435647.';
         } else if (lower.includes('delivery') || lower.includes('shipping') || lower.includes('courier') || lower.includes('dispatch')) {
             advice = '🚚 **Pan-India Dispatch**: All jewellery tools and equipment are packed securely and dispatched within 24-48 hours from our store in Maliwara, Chandni Chowk, Delhi with live tracking.';
         }
