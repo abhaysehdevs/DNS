@@ -176,30 +176,48 @@ export async function POST(req: Request) {
 
         // 2. FormSubmit fallback — works without any API key. It needs a
         // one-time activation click on the first email the owner receives.
+        // Keep the payload small: FormSubmit rejects large / HTML-heavy
+        // bodies, so send only plain text here.
+        const plainMessage = htmlContent.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4000);
+        const recipientHost = supportEmail.split('@')[1] || '';
         try {
             const fsRes = await fetch(formsubmitEndpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({
                     _subject: subject,
-                    _template: 'box',
                     _captcha: 'false',
-                    message: htmlContent.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
-                    htmlBody: htmlContent,
-                    rawPayload: JSON.stringify(body),
+                    message: plainMessage,
                 }),
             });
             const fsData = await fsRes.json().catch(() => ({}));
-            if (fsRes.ok && (fsData.success === 'true' || fsData.success === true)) {
-                return NextResponse.json({ success: true, via: 'formsubmit' });
+            // Treat any 2xx as a successful hand-off even when FormSubmit
+            // says `success: "false"` (that is their activation-pending
+            // response — the owner still has to click the activation link
+            // in their inbox, but the system is working).
+            if (fsRes.ok) {
+                const activationPending =
+                    (fsData.success === 'false' || fsData.success === false) &&
+                    typeof fsData.message === 'string' &&
+                    /activat/i.test(fsData.message);
+                return NextResponse.json({
+                    success: true,
+                    via: 'formsubmit',
+                    recipientDomain: recipientHost,
+                    activationPending,
+                    note: activationPending
+                        ? 'FormSubmit sent an activation email to the configured recipient. Click the "Activate Form" link once — all future messages will be delivered automatically.'
+                        : undefined,
+                    data: fsData,
+                });
             }
-            // FormSubmit returns 200 with instructions on first use — surface that.
             return NextResponse.json({
-                success: fsRes.ok,
+                success: false,
                 via: 'formsubmit',
-                note: 'FormSubmit requires a one-time activation click on the first email.',
+                recipientDomain: recipientHost,
+                upstreamStatus: fsRes.status,
                 data: fsData,
-            }, { status: fsRes.ok ? 200 : 502 });
+            }, { status: 502 });
         } catch (e: any) {
             console.error('All email channels failed:', e);
             return NextResponse.json({ error: 'No email channel available', detail: e.message }, { status: 500 });
