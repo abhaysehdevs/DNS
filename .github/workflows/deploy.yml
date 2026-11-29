@@ -25,10 +25,27 @@ jobs:
           cache: "npm"
           
       - name: Install Dependencies
-        run: npm ci
-        
+        run: |
+          for i in 1 2 3; do
+            npm ci && break
+            echo "npm ci attempt $i failed, retrying..."
+            sleep 5
+          done
+
       - name: Build & Validate
-        run: npm run build
+        # next/font/google fetches typefaces from fonts.googleapis.com at build
+        # time; this endpoint is occasionally flaky from CI runners and returns
+        # a malformed CSS response that crashes the Google font loader with
+        # "Cannot read properties of null (reading '1')". Retry transparently
+        # before failing the job.
+        run: |
+          for i in 1 2 3; do
+            npm run build && exit 0
+            echo "Build attempt $i failed (likely transient next/font fetch), retrying in 10s..."
+            sleep 10
+          done
+          echo "Build failed after 3 attempts" >&2
+          exit 1
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://rdothiivupbtuprwknqk.supabase.co' }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_Gf_PMWWcSgE_gD7fg94yww_ubrJ7M8X' }}
