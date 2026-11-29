@@ -9,6 +9,7 @@ import { useAppStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminAiAssistant from '@/components/admin/admin-ai-assistant';
+import { AdminPwa } from '@/components/admin/admin-pwa';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -453,6 +454,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 isOpenExternal={isAiDrawerOpen}
                 onToggleExternal={setIsAiDrawerOpen}
             />
+
+            {/* PWA install prompt + service worker registration */}
+            <AdminPwa />
         </div>
     );
 }
