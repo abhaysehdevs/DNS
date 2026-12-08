@@ -154,10 +154,36 @@ export default function CartPage() {
         }
     };
 
-    const checkDelivery = () => {
+    const [deliveryChecking, setDeliveryChecking] = useState(false);
+    const checkDelivery = async () => {
         if (!pincode || pincode.trim().length < 6) return;
-        const result = getDeliveryOptions(pincode.trim());
-        setDeliveryStatus(result);
+        setDeliveryChecking(true);
+        try {
+            const weight = Math.max(0.3, cart.reduce((w, i) => w + 0.5 * i.quantity, 0));
+            const qs = new URLSearchParams({
+                pincode: pincode.trim(),
+                weight: weight.toFixed(2),
+                value: String(Math.round(total)),
+            });
+            const res = await fetch(`/api/shipping/rates?${qs.toString()}`);
+            if (res.ok) {
+                const data = await res.json();
+                setDeliveryStatus({
+                    type: data.serviceable ? 'standard' : 'invalid',
+                    label: data.serviceable ? `${data.courier}` : (data.message || 'Not serviceable'),
+                    provider: data.courier,
+                    estimatedTime: data.estimatedTime,
+                    shippingCost: data.shippingCost,
+                    message: data.message,
+                });
+            } else {
+                setDeliveryStatus(getDeliveryOptions(pincode.trim()));
+            }
+        } catch {
+            setDeliveryStatus(getDeliveryOptions(pincode.trim()));
+        } finally {
+            setDeliveryChecking(false);
+        }
     };
 
     const handlePlaceOrder = async (e: React.FormEvent) => {
