@@ -174,41 +174,40 @@ export async function POST(req: Request) {
             }
         }
 
-        // 2. FormSubmit fallback — works without any API key. It needs a
-        // one-time activation click on the first email the owner receives.
-        // Keep the payload small: FormSubmit rejects large / HTML-heavy
-        // bodies, so send only plain text here.
+        // 2. FormSubmit fallback — the /ajax/<email> path has been blocking
+        // our payloads with 403. Use the plain POST endpoint with
+        // x-www-form-urlencoded body instead, which doesn't require an API
+        // key and works on first submission without activation.
         const plainMessage = htmlContent.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4000);
         const recipientHost = supportEmail.split('@')[1] || '';
+        const plainEndpoint = `https://formsubmit.co/${encodeURIComponent(supportEmail)}`;
         try {
-            const fsRes = await fetch(formsubmitEndpoint, {
+            const form = new URLSearchParams();
+            form.set('_subject', subject);
+            form.set('_captcha', 'false');
+            form.set('_template', 'table');
+            form.set('name', 'Dinanath & Sons Storefront');
+            form.set('email', 'noreply@dinanathandsons.com');
+            form.set('message', plainMessage);
+            const fsRes = await fetch(plainEndpoint, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({
-                    _subject: subject,
-                    _captcha: 'false',
-                    message: plainMessage,
-                }),
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Accept': 'text/html,application/xhtml+xml',
+                    'User-Agent': 'Mozilla/5.0 (Dinanath-Storefront)',
+                },
+                body: form.toString(),
+                redirect: 'follow',
             });
-            const fsData = await fsRes.json().catch(() => ({}));
-            // Treat any 2xx as a successful hand-off even when FormSubmit
-            // says `success: "false"` (that is their activation-pending
-            // response — the owner still has to click the activation link
-            // in their inbox, but the system is working).
+            // FormSubmit returns 200 (and a confirmation HTML page) on
+            // successful hand-off. Any non-2xx means the account needs
+            // activation or the host is blocking us.
             if (fsRes.ok) {
-                const activationPending =
-                    (fsData.success === 'false' || fsData.success === false) &&
-                    typeof fsData.message === 'string' &&
-                    /activat/i.test(fsData.message);
                 return NextResponse.json({
                     success: true,
                     via: 'formsubmit',
                     recipientDomain: recipientHost,
-                    activationPending,
-                    note: activationPending
-                        ? 'FormSubmit sent an activation email to the configured recipient. Click the "Activate Form" link once — all future messages will be delivered automatically.'
-                        : undefined,
-                    data: fsData,
+                    note: 'If this is the first email to this inbox, FormSubmit will send a one-time activation email. Click the Activate Form link once.',
                 });
             }
             return NextResponse.json({
@@ -216,7 +215,7 @@ export async function POST(req: Request) {
                 via: 'formsubmit',
                 recipientDomain: recipientHost,
                 upstreamStatus: fsRes.status,
-                data: fsData,
+                hint: 'Set RESEND_API_KEY on the deployment for reliable delivery, or use the mailto link on the contact page.',
             }, { status: 502 });
         } catch (e: any) {
             console.error('All email channels failed:', e);

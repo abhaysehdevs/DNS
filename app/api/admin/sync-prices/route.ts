@@ -41,7 +41,7 @@ export async function POST(req: Request) {
 
     const { data: dbRows, error: fetchErr } = await supabase
         .from('products')
-        .select('id, name, slug, sku, retail_price');
+        .select('id, name, sku, retail_price');
 
     if (fetchErr) {
         return NextResponse.json({ error: fetchErr.message }, { status: 500 });
@@ -68,7 +68,6 @@ export async function POST(req: Request) {
     for (const row of dbRows || []) {
         const candidates: Array<[string, string]> = [
             ['id', row.id],
-            ['slug', row.slug],
             ['sku', row.sku],
             ['nameSlug', toSlug(row.name)],
         ];
