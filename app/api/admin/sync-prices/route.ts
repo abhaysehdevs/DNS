@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { revalidatePath } from 'next/cache';
 import { products as localProducts } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
@@ -116,10 +117,19 @@ export async function POST(req: Request) {
         });
     }
 
+    // Purge the ISR cache for the shop list and every affected product
+    // page so new prices show up immediately instead of on next revalidate.
+    try {
+        revalidatePath('/shop');
+        revalidatePath('/');
+        revalidatePath('/shop/[id]', 'page');
+    } catch {}
+
     return NextResponse.json({
         updated: results.length,
         skipped: skipped.length,
         totalDbRows: dbRows?.length || 0,
+        revalidated: true,
         sample: results.slice(0, 20),
         skippedSample: skipped.slice(0, 20),
     });
