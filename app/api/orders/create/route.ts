@@ -4,8 +4,31 @@ import { createClient } from '@supabase/supabase-js';
 export async function POST(req: Request) {
     try {
         const body = await req.json();
+        // The orders table stores `id` as uuid, so convert any
+        // human-friendly order id (e.g. "ORD-12345678") the client sends
+        // into a stable uuid derived from it. We preserve the pretty id
+        // in `display_id` / notes so the admin UI still shows it.
+        const clientOrderId: string = body.orderId || '';
+        const toUuidV5 = (seed: string): string => {
+            // Deterministic uuid-like string from a seed (RFC 4122 shape).
+            let h = 0x811c9dc5;
+            for (let i = 0; i < seed.length; i++) {
+                h ^= seed.charCodeAt(i);
+                h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+            }
+            const hex = h.toString(16).padStart(8, '0');
+            const rand = Array.from({ length: 24 }, (_, i) => {
+                const c = (seed.charCodeAt(i % seed.length) + i * 31 + h) & 0xff;
+                return c.toString(16).padStart(2, '0');
+            }).join('').slice(0, 24);
+            return `${hex}-${rand.slice(0, 4)}-4${rand.slice(4, 7)}-8${rand.slice(7, 10)}-${rand.slice(10, 22)}`;
+        };
+        const looksLikeUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientOrderId);
+        const orderUuid = looksLikeUuid ? clientOrderId : toUuidV5(clientOrderId || Date.now().toString());
+        // orderId used for DB; displayId is the pretty ORD-xxxx the user sees.
+        const orderId = orderUuid;
+        const displayId = clientOrderId || orderUuid;
         const {
-            orderId,
             customerName,
             customerEmail,
             customerPhone,
@@ -46,7 +69,7 @@ export async function POST(req: Request) {
                 payment_status: 'pending',
                 payment_method: paymentMethod,
                 type: mode,
-                notes: notes || null,
+                notes: [displayId !== orderUuid ? `Display ID: ${displayId}` : '', notes].filter(Boolean).join('\n') || null,
                 created_at: new Date().toISOString()
             }, { onConflict: 'id' });
 
@@ -135,6 +158,7 @@ export async function POST(req: Request) {
         return NextResponse.json({
             success: !orderInsertError,
             orderId,
+            displayId,
             persisted: !orderInsertError,
             error: orderInsertError || undefined,
             hint: orderInsertError

@@ -8,14 +8,16 @@ import Link from 'next/link';
 import { SecureImage } from './secure-image';
 import { ShareButton } from './share-button';
 
-export function ProductCard({ 
-    product, 
-    compact = false, 
-    list = false
-}: { 
-    product: Product, 
-    compact?: boolean, 
-    list?: boolean
+export function ProductCard({
+    product,
+    compact = false,
+    list = false,
+    large = false
+}: {
+    product: Product,
+    compact?: boolean,
+    list?: boolean,
+    large?: boolean
 }) {
     const { wishlist, toggleWishlist } = useAppStore();
     const isWishlisted = wishlist.includes(product.id);
@@ -57,7 +59,7 @@ export function ProductCard({
         <div className={`group relative rounded-xl sm:rounded-2xl overflow-hidden transition-all duration-300 flex flex-col ${list ? 'md:flex-row items-stretch' : 'h-full'} bg-white border border-[#E8E2D5] hover:border-[#966E2E] shadow-xs hover:shadow-md w-full`}>
             
             {/* Clickable Image Container */}
-            <Link href={productUrl} className={`relative block shrink-0 ${list ? 'w-full md:w-56 lg:w-72 h-36 md:h-auto border-b md:border-b-0 md:border-r border-[#E8E2D5]' : 'h-32 sm:h-44 md:h-56 w-full border-b border-[#E8E2D5]'} bg-[#FAF9F5] p-2 sm:p-3 overflow-hidden flex items-center justify-center`}>
+            <Link href={productUrl} className={`relative block shrink-0 ${list ? 'w-full md:w-56 lg:w-72 h-36 md:h-auto border-b md:border-b-0 md:border-r border-[#E8E2D5]' : (large ? 'h-56 sm:h-72 md:h-80 lg:h-96 w-full border-b border-[#E8E2D5]' : 'h-32 sm:h-44 md:h-56 w-full border-b border-[#E8E2D5]')} bg-[#FAF9F5] p-2 sm:p-3 overflow-hidden flex items-center justify-center`}>
                 <SecureImage 
                     src={product.image || product.primaryImage} 
                     alt={`${product.name} - ${product.category} | Dinanath & Sons Chandni Chowk`} 
