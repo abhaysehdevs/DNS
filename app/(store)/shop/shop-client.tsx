@@ -31,7 +31,7 @@ const ALL_STORE_CATEGORIES = [
 ];
 
 export function ShopClient({ initialProducts = [] }: { initialProducts: Product[] }) {
-    const { mode, language } = useAppStore();
+    const { mode, language, viewedProducts, wishlist, searchHistory, recordSearch } = useAppStore();
     const t = translations[language];
     const isRetail = mode === 'retail';
     const searchParams = useSearchParams();
@@ -89,6 +89,15 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
         setSearchQuery(search);
     }, [searchParams]);
 
+    // Debounced search-history recorder: once the user stops typing for
+    // 800ms and the term has >=3 chars, log it as a signal for the
+    // featured sort on future visits.
+    useEffect(() => {
+        if (!searchQuery || searchQuery.length < 3) return;
+        const t = setTimeout(() => recordSearch(searchQuery), 800);
+        return () => clearTimeout(t);
+    }, [searchQuery, recordSearch]);
+
     const handleCategoryChange = (cat: string) => {
         setSelectedCategory(cat);
         router.push(cat === 'All' ? '/shop' : `/shop?cat=${cat}`, { scroll: false });
@@ -145,6 +154,35 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
             return true;
         });
 
+        // Personalization scores: used when sortBy === 'featured'.
+        // - Recently viewed products get a strong boost, weighted by recency.
+        // - Wishlisted products get a boost.
+        // - Products sharing a category with viewed/wishlisted items get a
+        //   medium boost (cross-sell within the user's interest area).
+        // - Products whose name/category matches any past search term get
+        //   a boost per matching term.
+        const viewedSet = new Set(viewedProducts);
+        const wishlistSet = new Set(wishlist);
+        const interestCategories = new Set<string>();
+        for (const p of products) {
+            if (viewedSet.has(p.id) || wishlistSet.has(p.id)) {
+                if (p.category) interestCategories.add(p.category.toLowerCase().trim());
+            }
+        }
+        const scoreOf = (p: Product): number => {
+            let s = 0;
+            const viewedIdx = viewedProducts.indexOf(p.id);
+            if (viewedIdx !== -1) s += 100 - viewedIdx * 4; // recency weight
+            if (wishlistSet.has(p.id)) s += 60;
+            const cat = (p.category || '').toLowerCase().trim();
+            if (interestCategories.has(cat)) s += 15;
+            const hay = `${p.name} ${p.category || ''} ${(p as any).brand || ''}`.toLowerCase();
+            for (const term of searchHistory) {
+                if (term && hay.includes(term)) s += 8;
+            }
+            return s;
+        };
+
         list.sort((a, b) => {
             if (a.inStock && !b.inStock) return -1;
             if (!a.inStock && b.inStock) return 1;
@@ -159,11 +197,12 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
             } else if (sortBy === 'nameAsc') {
                 return a.name.localeCompare(b.name);
             }
-            return 0;
+            // Featured: personalized order
+            return scoreOf(b) - scoreOf(a);
         });
 
         return list;
-    }, [products, searchQuery, selectedCategory, priceRange, minPrice, inStockOnly, sortBy, isRetail]);
+    }, [products, searchQuery, selectedCategory, priceRange, minPrice, inStockOnly, sortBy, isRetail, viewedProducts, wishlist, searchHistory]);
 
     return (
         <div className="min-h-screen bg-surface-2 text-text-primary pt-2 sm:pt-4 md:pt-6 pb-20 selection:bg-gold-primary/30 overflow-x-hidden">

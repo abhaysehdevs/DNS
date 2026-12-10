@@ -63,9 +63,13 @@ export const SITE_CONFIG = {
         defaultGstRate: 0,
     },
 
-    // Shipping Defaults
+    // Shipping Defaults — no blanket free-shipping tier. Actual rate is
+    // quoted live via Shiprocket per pincode+weight+value (see
+    // app/api/shipping/rates). The threshold is set to Number.MAX_SAFE_INTEGER
+    // so nothing qualifies as "free" from the storefront side; the fallback
+    // table in lib/delivery.ts only applies when Shiprocket is unreachable.
     shipping: {
-        freeShippingThreshold: 2000, // INR — free shipping on orders ₹2,000 and above
+        freeShippingThreshold: Number.MAX_SAFE_INTEGER,
         standardShippingRate: 99, // INR below threshold
         handlingTimeDays: { min: 1, max: 2 }, // 24-48 hours
         handlingTimeHeavyDays: { min: 3, max: 5 }, // Heavy machinery

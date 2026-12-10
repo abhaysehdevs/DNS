@@ -9,7 +9,7 @@ export function Ticker() {
     const formattedThreshold = `${currencyData.symbol}${threshold.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
     const messages = [
-        `🚚 Free Shipping on Orders Over ${formattedThreshold}`,
+        `🚚 Live shipping rates by pincode — calculated at checkout`,
         "🏭 Workshop Direct Pricing for Bench Jewelers",
         "✨ New Casting Machinery Arrived - Check it Out!",
         "🛠️ Premium Hand Tools for Professional Jewelers"

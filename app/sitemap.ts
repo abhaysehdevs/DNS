@@ -6,7 +6,9 @@ import { BLOG_POSTS } from '@/lib/blog-data'
 import { initialBlogPosts } from '@/lib/data'
 import { SITE_CONFIG } from '@/lib/site-config'
 
-export const revalidate = 3600
+// Regenerate every 10 minutes so new/edited products and blog posts
+// appear in the sitemap without waiting for a redeploy.
+export const revalidate = 600
 
 function cleanXmlUrl(url: string): string {
     return url

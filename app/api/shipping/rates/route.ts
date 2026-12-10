@@ -55,8 +55,8 @@ async function getShiprocketToken(): Promise<string | null> {
 function fallbackRate(pincode: string, orderValue: number): RateResponse {
     const opt = getDeliveryOptions(pincode);
     const serviceable = opt.type !== 'invalid';
-    const freeShippingThreshold = 2000;
-    const shippingCost = orderValue >= freeShippingThreshold && serviceable ? 0 : opt.shippingCost;
+    // No blanket free-shipping tier — always charge the quoted rate.
+    const shippingCost = serviceable ? opt.shippingCost : 0;
     return {
         pincode,
         shippingCost,
@@ -118,9 +118,8 @@ export async function GET(req: Request) {
         const cheapest = couriers.reduce((min, c) =>
             Number(c.rate ?? c.freight_charge ?? Infinity) < Number(min.rate ?? min.freight_charge ?? Infinity) ? c : min
         );
-        const freeShippingThreshold = 2000;
-        const rawRate = Math.round(Number(cheapest.rate ?? cheapest.freight_charge ?? 0));
-        const shippingCost = orderValue >= freeShippingThreshold ? 0 : rawRate;
+        // Use the courier's quoted rate directly — no artificial free tier.
+        const shippingCost = Math.round(Number(cheapest.rate ?? cheapest.freight_charge ?? 0));
 
         return NextResponse.json<RateResponse>({
             pincode,

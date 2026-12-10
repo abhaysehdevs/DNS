@@ -613,7 +613,7 @@ export default function CartPage() {
                                     <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-[0.2em] text-[#52525B]">
                                          <span>Shipping & Freight</span>
                                          <span className={shippingCost === 0 ? 'text-emerald-700 font-black' : 'text-[#18181B] tabular-nums font-black'}>
-                                             {shippingCost === 0 ? 'FREE (Order ₹2,000+)' : <Currency value={shippingCost} />}
+                                             {shippingCost === 0 ? (deliveryStatus ? 'FREE' : 'Enter pincode') : <Currency value={shippingCost} />}
                                          </span>
                                      </div>
                                      {appliedCoupon && (
@@ -709,7 +709,7 @@ export default function CartPage() {
                                                     <p className="flex items-center gap-1.5 font-black mb-1">
                                                         <Truck size={12} /> {deliveryStatus.label}
                                                     </p>
-                                                    <p className="text-[9px] opacity-80">{deliveryStatus.estimatedTime} • {deliveryStatus.shippingCost === 0 ? 'Free Shipping' : `₹${deliveryStatus.shippingCost}`}</p>
+                                                    <p className="text-[9px] opacity-80">{deliveryStatus.estimatedTime} • {deliveryStatus.shippingCost === 0 ? 'Rate quoted at checkout' : `₹${deliveryStatus.shippingCost}`}</p>
                                                 </div>
                                             )}
                                         </div>

@@ -166,7 +166,7 @@ export default async function ProductPage(props: { params: Promise<{ id: string 
                 "@type": "OfferShippingDetails",
                 "shippingRate": {
                     "@type": "MonetaryAmount",
-                    "value": validPrice >= SITE_CONFIG.shipping.freeShippingThreshold ? 0 : SITE_CONFIG.shipping.standardShippingRate,
+                    "value": SITE_CONFIG.shipping.standardShippingRate,
                     "currency": "INR"
                 },
                 "shippingDestination": [{

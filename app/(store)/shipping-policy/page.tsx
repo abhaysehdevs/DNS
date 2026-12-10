@@ -6,13 +6,13 @@ import { SHIPPING_POLICY } from '@/lib/policies';
 
 export const metadata: Metadata = {
     title: 'Shipping & Delivery Policy | Dinanath & Sons',
-    description: 'Find details on our 24-48h dispatch, pan-India delivery zones (1-10 days), free shipping on orders of ₹2,000+, and heavy machinery surface freight.',
+    description: 'Find details on our 24-48h dispatch, pan-India delivery zones (1-10 days), live shipping rates calculated at checkout by pincode, and heavy machinery surface freight.',
     alternates: {
         canonical: getAbsoluteUrl('/shipping-policy'),
     },
     openGraph: {
         title: 'Shipping & Delivery Policy | Dinanath & Sons',
-        description: 'Find details on our 24-48h dispatch, pan-India delivery zones (1-10 days), free shipping on orders of ₹2,000+, and heavy machinery surface freight.',
+        description: 'Find details on our 24-48h dispatch, pan-India delivery zones (1-10 days), live shipping rates calculated at checkout by pincode, and heavy machinery surface freight.',
         url: getAbsoluteUrl('/shipping-policy'),
         type: 'website',
     },
@@ -48,8 +48,8 @@ export default function ShippingPolicyPage() {
                     </div>
                     <div className="bg-white border border-[#E8E2D5] rounded-xl p-3.5 sm:p-4 text-center shadow-xs">
                         <MapPin size={20} className="text-[#966E2E] mx-auto mb-1.5" />
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-[#18181B]">Free Over ₹{SHIPPING_POLICY.freeShippingThreshold.toLocaleString('en-IN')}</h3>
-                        <p className="text-[10px] text-[#71717A] mt-0.5">Complimentary parcel delivery across all Indian states</p>
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-[#18181B]">Live Rates by Pincode</h3>
+                        <p className="text-[10px] text-[#71717A] mt-0.5">Exact courier rate quoted at checkout via our logistics partner (Shiprocket)</p>
                     </div>
                     <div className="bg-white border border-[#E8E2D5] rounded-xl p-3.5 sm:p-4 text-center shadow-xs">
                         <PackageCheck size={20} className="text-[#966E2E] mx-auto mb-1.5" />
@@ -102,11 +102,11 @@ export default function ShippingPolicyPage() {
                     <div className="space-y-2 pb-5 border-b border-[#E8E2D5]">
                         <h2 className="text-sm sm:text-base font-bold text-[#966E2E] uppercase tracking-wider flex items-center gap-2">
                             <span className="w-6 h-6 rounded-md bg-[#FAF9F5] border border-[#E8E2D5] text-[#966E2E] flex items-center justify-center text-xs font-mono">3</span>
-                            Shipping Rates & Free Delivery Threshold
+                            Shipping Rates
                         </h2>
                         <ul className="list-disc pl-5 text-xs text-[#52525B] space-y-1">
-                            <li><strong>Orders Above ₹{SHIPPING_POLICY.freeShippingThreshold.toLocaleString('en-IN')}:</strong> Free standard parcel delivery across India.</li>
-                            <li><strong>Orders Below ₹{SHIPPING_POLICY.freeShippingThreshold.toLocaleString('en-IN')}:</strong> Flat standard shipping charge of ₹{SHIPPING_POLICY.standardShippingCharge}.</li>
+                            <li><strong>Standard Parcels:</strong> Exact shipping rate is calculated at checkout based on your delivery pincode, parcel weight and the cheapest serviceable courier on our Shiprocket network — no flat country-wide fee.</li>
+                            <li><strong>Non-Serviceable Pincodes:</strong> If no courier currently services your pincode you&apos;ll be notified at checkout; reach out and we&apos;ll arrange an alternative dispatch.</li>
                             <li><strong>Heavy Machinery (&gt; 20 kg):</strong> B2B surface freight (crated transport) is quoted at checkout based on weight and PIN code, or dispatched on a To-Pay basis per client instruction.</li>
                         </ul>
                     </div>

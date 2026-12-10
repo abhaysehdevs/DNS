@@ -25,7 +25,7 @@ const FAQ_SECTIONS = [
         items: [
             {
                 question: "What are the dispatch timelines and shipping charges?",
-                answer: `All orders are dispatched within 24 to 48 business hours directly from our central storefront in Maliwara, Chandni Chowk, Delhi. We provide free standard shipping across India on all parcel orders above ₹${SHIPPING_POLICY.freeShippingThreshold.toLocaleString('en-IN')}. For orders below ₹${SHIPPING_POLICY.freeShippingThreshold.toLocaleString('en-IN')}, a flat delivery charge of ₹${SHIPPING_POLICY.standardShippingCharge} applies.`
+                answer: `All orders are dispatched within 24 to 48 business hours directly from our central storefront in Maliwara, Chandni Chowk, Delhi. Shipping is charged live at checkout based on your delivery pincode, parcel weight and the cheapest serviceable courier on our Shiprocket network — you'll see the exact figure before you confirm the order.`
             },
             {
                 question: "What are the estimated delivery transit times by zone?",

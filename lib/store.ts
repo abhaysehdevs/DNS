@@ -102,6 +102,7 @@ interface AppState {
     user: User | null; // New
     hasSeenLanguagePopup: boolean;
     viewedProducts: string[];
+    searchHistory: string[];
     wishlist: string[];
     theme: 'light' | 'dark';
 
@@ -125,6 +126,7 @@ interface AppState {
     removeFromCart: (productId: string, variantId?: string) => void;
     clearCart: () => void;
     viewProduct: (productId: string) => void;
+    recordSearch: (term: string) => void;
     toggleWishlist: (productId: string) => void;
 
     // Admin Actions
@@ -162,6 +164,7 @@ export const useAppStore = create<AppState>()(
             user: null, // New
             hasSeenLanguagePopup: false,
             viewedProducts: [],
+            searchHistory: [],
             wishlist: [],
             theme: 'light',
 
@@ -203,8 +206,15 @@ export const useAppStore = create<AppState>()(
             setTheme: (theme) => set({ theme: 'light' }),
 
             viewProduct: (productId) => set((state) => {
-                const newViewed = [productId, ...state.viewedProducts.filter(id => id !== productId)].slice(0, 6);
+                const newViewed = [productId, ...state.viewedProducts.filter(id => id !== productId)].slice(0, 30);
                 return { viewedProducts: newViewed };
+            }),
+
+            recordSearch: (term) => set((state) => {
+                const t = (term || '').trim().toLowerCase();
+                if (!t || t.length < 2) return state;
+                const next = [t, ...state.searchHistory.filter((x) => x !== t)].slice(0, 20);
+                return { searchHistory: next };
             }),
 
             toggleWishlist: async (productId) => {
@@ -369,6 +379,7 @@ export const useAppStore = create<AppState>()(
                 theme: state.theme,
                 hasSeenLanguagePopup: state.hasSeenLanguagePopup,
                 viewedProducts: state.viewedProducts,
+                searchHistory: state.searchHistory,
                 wishlist: state.wishlist,
                 adminSettings: state.adminSettings,
                 isAdminAuthenticated: state.isAdminAuthenticated,

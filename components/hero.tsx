@@ -46,7 +46,7 @@ const DEFAULT_HERO_CONFIG: HeroConfig = {
     trustItems: [
         { id: 'since1960', label: 'Since 1960', sublabel: '3 generations of trade', enabled: true },
         { id: 'wholesale', label: 'Wholesale rates', sublabel: 'For workshops & retailers', enabled: true },
-        { id: 'shipping', label: 'Ships across India', sublabel: 'Free on orders ₹2,000+', enabled: true },
+        { id: 'shipping', label: 'Ships across India', sublabel: 'Live rates by pincode at checkout', enabled: true },
         { id: 'catalog', label: '80+ products', sublabel: 'Tools, machines, consumables', enabled: true }
     ]
 };

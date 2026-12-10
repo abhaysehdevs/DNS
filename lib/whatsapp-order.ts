@@ -81,7 +81,7 @@ export function generateWhatsAppOrderMessage(order: WhatsAppOrderData): string {
     if (order.shippingCost > 0) {
         msg += `• *Estimated Delivery:* ₹${order.shippingCost.toLocaleString('en-IN')}\n`;
     } else {
-        msg += `• *Delivery:* Free (order qualifies for free shipping)\n`;
+        msg += `• *Delivery:* Quoted live by pincode at checkout\n`;
     }
     if (order.discountAmount > 0) {
         msg += `• *Discount Applied (${order.couponCode || 'Coupon'}):* -₹${order.discountAmount.toLocaleString('en-IN')}\n`;
