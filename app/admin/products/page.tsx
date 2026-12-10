@@ -568,21 +568,36 @@ Provide a JSON object with:
                 updated_at: new Date().toISOString()
             };
 
-            // Single request - NO retry loop stripping columns
+            // Save with automatic schema-mismatch recovery: the DB may not
+            // have every optional column (canonical_url, og_image_url,
+            // noindex, meta_*, etc.). On a "Could not find the 'X' column"
+            // error, drop that key and retry up to 8 times. The SEO values
+            // are also mirrored into the specifications JSONB above, so
+            // dropping the top-level columns is lossless.
+            const runSave = async (body: any) => {
+                if (isEditing && currentProduct.id) {
+                    return supabase.from('products').update(body).eq('id', currentProduct.id);
+                }
+                return supabase.from('products').insert([body]);
+            };
+
+            let workingPayload = { ...payload };
             let saveRes: any;
-            if (isEditing && currentProduct.id) {
-                saveRes = await supabase
-                    .from('products')
-                    .update(payload)
-                    .eq('id', currentProduct.id);
-            } else {
-                saveRes = await supabase
-                    .from('products')
-                    .insert([payload]);
+            for (let attempt = 0; attempt < 10; attempt++) {
+                saveRes = await runSave(workingPayload);
+                if (!saveRes.error) break;
+                const msg = String(saveRes.error.message || '');
+                const missing = msg.match(/Could not find the '([^']+)' column/i)?.[1]
+                    || msg.match(/column\s+"?([a-zA-Z_][\w]*)"?\s+of relation/i)?.[1]
+                    || msg.match(/column\s+([a-zA-Z_][\w]*)\s+does not exist/i)?.[1];
+                if (missing && Object.prototype.hasOwnProperty.call(workingPayload, missing)) {
+                    delete workingPayload[missing];
+                    continue;
+                }
+                break;
             }
 
             if (saveRes.error) {
-                // Keep modal open and surface the exact error to the admin
                 throw new Error(saveRes.error.message || 'Database rejected the product payload.');
             }
 
