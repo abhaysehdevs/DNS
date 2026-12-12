@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://apiv2.shiprocket.in https://api.resend.com https://formsubmit.co https://www.google-analytics.com",
       "worker-src 'self' blob:",
       "manifest-src 'self'",
+      // Google Maps embed used on the contact page.
+      "frame-src 'self' https://www.google.com https://maps.google.com https://www.google.com/maps/",
       "upgrade-insecure-requests",
     ].join('; ');
 
