@@ -120,6 +120,7 @@ alter table public.orders
   add column if not exists courier_name      text,
   add column if not exists courier_rate      numeric,
   add column if not exists tracking_number   text,
+  add column if not exists items_snapshot    jsonb       not null default '[]'::jsonb,
   add column if not exists updated_at        timestamptz not null default now();
 
 create index if not exists orders_status_idx     on public.orders (status);

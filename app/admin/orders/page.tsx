@@ -161,17 +161,28 @@ export default function OrdersPage() {
     const handleViewOrder = async (order: Order) => {
         setSelectedOrder(order);
         setItemsLoading(true);
-        
+
         try {
-            const { data, error } = await supabase
+            const { data } = await supabase
                 .from('order_items')
                 .select('*')
                 .eq('order_id', order.id);
-                
-            if (error) throw error;
-            setOrderItems(data || []);
-        } catch (error) {
-            setOrderItems([]);
+
+            if (data && data.length > 0) {
+                setOrderItems(data);
+            } else {
+                // Fallback: use the items_snapshot JSON stored on the order
+                // row when the separate order_items insert was blocked.
+                const snapshot = (order as any).items_snapshot;
+                if (Array.isArray(snapshot) && snapshot.length > 0) {
+                    setOrderItems(snapshot);
+                } else {
+                    setOrderItems([]);
+                }
+            }
+        } catch {
+            const snapshot = (order as any).items_snapshot;
+            setOrderItems(Array.isArray(snapshot) ? snapshot : []);
         } finally {
             setItemsLoading(false);
         }

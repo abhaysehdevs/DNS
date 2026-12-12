@@ -56,7 +56,19 @@ export async function POST(req: Request) {
         // 1. Insert order record with schema resilience
         let orderInsertError: string | null = null;
         try {
-            const { error } = await supabase.from('orders').upsert({
+            // Keep an items snapshot on the order row as a hard fallback
+            // so the admin invoice always has something to render even if
+            // the separate order_items insert is blocked by RLS or schema.
+            const itemsSnapshot = (items || []).map((it: any) => ({
+                product_id: it.productId || it.product_id || null,
+                product_name: it.productName || it.product_name || 'Product',
+                variant_name: it.variantName || it.variant_name || null,
+                quantity: Number(it.quantity) || 1,
+                price: Number(it.price) || 0,
+                subtotal: (Number(it.price) || 0) * (Number(it.quantity) || 1),
+            }));
+
+            let orderPayload: Record<string, any> = {
                 id: orderId,
                 customer_name: customerName,
                 customer_email: customerEmail || 'customer@dinanathandsons.com',
@@ -69,52 +81,82 @@ export async function POST(req: Request) {
                 payment_status: 'pending',
                 payment_method: paymentMethod,
                 type: mode,
+                items_snapshot: itemsSnapshot,
                 notes: [displayId !== orderUuid ? `Display ID: ${displayId}` : '', notes].filter(Boolean).join('\n') || null,
-                created_at: new Date().toISOString()
-            }, { onConflict: 'id' });
+                created_at: new Date().toISOString(),
+            };
 
-            if (error) {
-                console.warn('Orders initial upsert warning:', error.message);
-                const { error: retryError } = await supabase.from('orders').upsert({
-                    id: orderId,
-                    customer_name: customerName,
-                    customer_email: customerEmail || 'customer@dinanathandsons.com',
-                    customer_phone: customerPhone || '',
-                    shipping_address: fullAddress,
-                    total_amount: Number(totalAmount),
-                    status: 'pending',
-                    payment_method: paymentMethod
-                }, { onConflict: 'id' });
-
-                if (retryError) {
-                    console.error('Order fallback insert error:', retryError);
-                    orderInsertError = retryError.message;
+            // Retry loop that strips whichever column the DB rejects,
+            // so a missing items_snapshot / discount_amount / type column
+            // doesn't block the order being saved.
+            let lastError: any = null;
+            for (let i = 0; i < 12; i++) {
+                const { error } = await supabase.from('orders').upsert(orderPayload, { onConflict: 'id' });
+                if (!error) { lastError = null; break; }
+                lastError = error;
+                const msg = String(error.message || '');
+                const missing = msg.match(/Could not find the '([^']+)' column/i)?.[1]
+                    || msg.match(/column\s+"?([a-zA-Z_][\w]*)"?\s+of relation/i)?.[1]
+                    || msg.match(/column\s+([a-zA-Z_][\w]*)\s+does not exist/i)?.[1];
+                if (missing && Object.prototype.hasOwnProperty.call(orderPayload, missing)) {
+                    delete orderPayload[missing];
+                    continue;
                 }
+                break;
+            }
+            if (lastError) {
+                console.error('Order upsert error:', lastError);
+                orderInsertError = lastError.message;
             }
         } catch (e: any) {
             console.error('Exception writing to orders table:', e);
             orderInsertError = e?.message || String(e);
         }
 
-        // 2. Insert order items
+        // 2. Insert order items (with schema resilience and per-column
+        // fallback when Supabase rejects a column type or FK).
+        let itemsInsertError: string | null = null;
+        let itemsInserted = 0;
         if (items && items.length > 0) {
-            const dbItems = items.map((it: any) => ({
-                order_id: orderId,
-                product_id: it.productId || it.product_id,
-                product_name: it.productName || it.product_name || 'Product',
-                variant_name: it.variantName || it.variant_name || null,
-                quantity: Number(it.quantity) || 1,
-                price: Number(it.price) || 0,
-                subtotal: (Number(it.price) || 0) * (Number(it.quantity) || 1)
-            }));
+            const isUuid = (v: any) =>
+                typeof v === 'string' &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-            try {
-                const { error: itemsError } = await supabase.from('order_items').insert(dbItems);
-                if (itemsError) {
-                    console.error('Order items insert error:', itemsError);
+            const buildItems = (shape: 'full' | 'noProductId' | 'minimal') =>
+                items.map((it: any) => {
+                    const rawProductId = it.productId || it.product_id;
+                    const safeProductId = isUuid(rawProductId) ? rawProductId : null;
+                    const base: Record<string, any> = {
+                        order_id: orderId,
+                        product_name: it.productName || it.product_name || 'Product',
+                        quantity: Number(it.quantity) || 1,
+                        price: Number(it.price) || 0,
+                        subtotal: (Number(it.price) || 0) * (Number(it.quantity) || 1),
+                    };
+                    if (shape === 'full') {
+                        base.product_id = safeProductId;
+                        base.variant_name = it.variantName || it.variant_name || null;
+                    } else if (shape === 'noProductId') {
+                        base.variant_name = it.variantName || it.variant_name || null;
+                    }
+                    return base;
+                });
+
+            const shapes: Array<'full' | 'noProductId' | 'minimal'> = ['full', 'noProductId', 'minimal'];
+            for (const shape of shapes) {
+                try {
+                    const { error } = await supabase.from('order_items').insert(buildItems(shape));
+                    if (!error) {
+                        itemsInserted = items.length;
+                        itemsInsertError = null;
+                        break;
+                    }
+                    itemsInsertError = `[${shape}] ${error.message}`;
+                    console.error('Order items insert error:', itemsInsertError);
+                } catch (e: any) {
+                    itemsInsertError = `[${shape}] ${e?.message || String(e)}`;
+                    console.error('Exception writing to order_items table:', itemsInsertError);
                 }
-            } catch (e) {
-                console.error('Exception writing to order_items table:', e);
             }
         }
 
@@ -160,9 +202,11 @@ export async function POST(req: Request) {
             orderId,
             displayId,
             persisted: !orderInsertError,
+            itemsInserted,
+            itemsInsertError: itemsInsertError || undefined,
             error: orderInsertError || undefined,
-            hint: orderInsertError
-                ? 'Order could not be written to the orders table. Likely cause: Row-Level Security policy blocks anon inserts, or the SUPABASE_SERVICE_ROLE_KEY env var is not configured in production. Check Supabase > Auth > Policies on the orders and order_items tables.'
+            hint: orderInsertError || itemsInsertError
+                ? 'Order could not be fully written. Likely cause: Row-Level Security policy blocks anon inserts, SUPABASE_SERVICE_ROLE_KEY not set in Vercel, or a schema mismatch (e.g. product_id FK type). Check Supabase > Auth > Policies on the orders and order_items tables.'
                 : undefined,
         });
     } catch (error: any) {
