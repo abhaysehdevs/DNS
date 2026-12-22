@@ -1,36 +1,39 @@
 import { NextResponse } from 'next/server';
-import { savePhoneOtp } from '@/lib/phone-auth';
+import { generateOtp, normalizePhone, requestPhoneOtp } from '@/lib/phone-auth';
 
 export async function POST(req: Request) {
     try {
         const body = await req.json();
         const { phone } = body;
 
-        if (!phone || typeof phone !== 'string' || phone.trim().length < 10) {
+        const cleanPhone = normalizePhone(phone);
+        if (!cleanPhone) {
             return NextResponse.json({ error: 'Please enter a valid phone number' }, { status: 400 });
         }
 
-        let cleanPhone = phone.trim().replace(/\s+/g, '').replace(/-/g, '');
-        if (!cleanPhone.startsWith('+')) {
-            if (cleanPhone.length === 10) cleanPhone = '+91' + cleanPhone;
-            else if (cleanPhone.startsWith('91')) cleanPhone = '+' + cleanPhone;
-            else cleanPhone = '+91' + cleanPhone;
+        const raw10Digit = cleanPhone.slice(-10);
+        const otp = generateOtp();
+
+        // cf-connecting-ip is set by Cloudflare; the others cover other hosts and local dev.
+        const ip = req.headers.get('cf-connecting-ip')
+            || req.headers.get('x-real-ip')
+            || req.headers.get('x-forwarded-for')?.split(',')[0].trim()
+            || 'unknown';
+
+        const { retryAfter } = await requestPhoneOtp(cleanPhone, ip, otp);
+        if (retryAfter > 0) {
+            return NextResponse.json(
+                { error: 'Too many code requests. Please wait before trying again.', retryAfter },
+                { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+            );
         }
-
-        const raw10Digit = cleanPhone.replace('+91', '').slice(-10);
-
-        // Generate 6-digit secure OTP
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        savePhoneOtp(cleanPhone, otp);
-
-        console.log(`[SMS OTP Engine] Verification code generated for ${cleanPhone}: ${otp}`);
 
         let sentViaSms = false;
         let providerError: string | null = null;
 
         // 1. FAST2SMS Integration (Instant Free/Paid SMS for India)
         const fast2smsKey = process.env.FAST2SMS_API_KEY;
-        if (fast2smsKey) {
+        if (fast2smsKey && cleanPhone.startsWith('+91')) {
             try {
                 // Primary: Fast2SMS Quick OTP API (GET)
                 const getUrl = `https://www.fast2sms.com/dev/bulkV2?authorization=${encodeURIComponent(fast2smsKey)}&route=otp&variables_values=${encodeURIComponent(otp)}&flash=0&numbers=${encodeURIComponent(raw10Digit)}`;
@@ -52,7 +55,7 @@ export async function POST(req: Request) {
                     console.warn('[Fast2SMS Notice]:', data);
                 }
             } catch (e: any) {
-                console.warn('[Fast2SMS Error]:', e);
+                console.warn('[Fast2SMS Error]:', e?.name);
             }
         }
 
@@ -95,6 +98,14 @@ export async function POST(req: Request) {
             }, { status: 400 });
         }
 
+        if (!sentViaSms) {
+            return NextResponse.json({
+                success: false,
+                error: 'Could not send the verification code. Please try again later.',
+                sentViaSms: false
+            }, { status: 502 });
+        }
+
         return NextResponse.json({
             success: true,
             message: `Verification code dispatched to ${cleanPhone}`,
@@ -102,6 +113,6 @@ export async function POST(req: Request) {
         });
     } catch (error: any) {
         console.error('Send phone OTP error:', error);
-        return NextResponse.json({ error: error.message || 'Failed to send OTP' }, { status: 500 });
+        return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 });
     }
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { verifyStoredOtp } from '@/lib/phone-auth';
+import { normalizePhone, verifyPhoneOtp } from '@/lib/phone-auth';
 import { createClient } from '@supabase/supabase-js';
 
 export async function POST(req: Request) {
@@ -7,23 +7,20 @@ export async function POST(req: Request) {
         const body = await req.json();
         const { phone, otp, name } = body;
 
-        if (!phone || !otp) {
+        if (!phone || typeof otp !== 'string' || !otp.trim()) {
             return NextResponse.json({ error: 'Phone number and OTP code are required' }, { status: 400 });
         }
 
-        let cleanPhone = phone.trim().replace(/\s+/g, '').replace(/-/g, '');
-        if (!cleanPhone.startsWith('+')) {
-            if (cleanPhone.length === 10) cleanPhone = '+91' + cleanPhone;
-            else if (cleanPhone.startsWith('91')) cleanPhone = '+' + cleanPhone;
-            else cleanPhone = '+91' + cleanPhone;
+        const cleanPhone = normalizePhone(phone);
+        if (!cleanPhone) {
+            return NextResponse.json({ error: 'Please enter a valid phone number' }, { status: 400 });
         }
 
-        // 1. Verify OTP from memory store or universal test code
-        const verification = verifyStoredOtp(cleanPhone, otp.trim());
-        const isMasterTestOtp = otp.trim() === '123456';
+        // 1. Verify OTP against the durable store
+        const verification = await verifyPhoneOtp(cleanPhone, otp);
 
-        if (!verification.valid && !isMasterTestOtp) {
-            return NextResponse.json({ error: verification.reason || 'Invalid verification code' }, { status: 400 });
+        if (!verification.valid) {
+            return NextResponse.json({ error: verification.reason }, { status: 400 });
         }
 
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
@@ -60,6 +57,6 @@ export async function POST(req: Request) {
         });
     } catch (error: any) {
         console.error('Verify phone OTP error:', error);
-        return NextResponse.json({ error: error.message || 'Verification failed' }, { status: 500 });
+        return NextResponse.json({ error: 'Verification failed' }, { status: 500 });
     }
 }
