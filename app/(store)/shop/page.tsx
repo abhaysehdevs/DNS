@@ -5,10 +5,8 @@ import { normalizeProduct } from '@/lib/slug';
 import { ShopClient } from './shop-client';
 import { SITE_CONFIG, getAbsoluteUrl } from '@/lib/site-config';
 import { Suspense } from 'react';
-import { notFound, permanentRedirect } from 'next/navigation';
-import { CATEGORIES } from '@/lib/categories';
 
-export const revalidate = 300;
+export const revalidate = 14400; // 4 hours
 
 export const metadata: Metadata = {
     title: 'Jewellery Tools & Workshop Equipment Catalog | Dinanath & Sons',
@@ -86,28 +84,10 @@ async function ShopInner() {
     return <ShopClient initialProducts={products} />;
 }
 
-export default async function ShopPage(props: { searchParams?: Promise<{ cat?: string; category?: string; [key: string]: string | undefined }> }) {
-    if (props.searchParams) {
-        const sp = await props.searchParams;
-        const query = sp.cat || sp.category;
-        if (query) {
-            const cleanQuery = query.toLowerCase().trim();
-            const matched = CATEGORIES.find(c =>
-                c.slug === cleanQuery ||
-                c.categoryKey.toLowerCase() === cleanQuery ||
-                c.name.toLowerCase() === cleanQuery ||
-                c.aliases.some(a => a.toLowerCase() === cleanQuery)
-            );
-            if (matched) {
-                permanentRedirect(`/shop/category/${matched.slug}`);
-            } else {
-                notFound();
-            }
-        }
-    }
-
-    // Stream: shell + skeleton render immediately; ShopInner awaits the
-    // Supabase query without blocking the initial HTML.
+// Legacy /shop?cat=... URLs are redirected in next.config.ts. Reading
+// searchParams here would force a server render on every request.
+export default function ShopPage() {
+    // ShopInner awaits the Supabase query without blocking the shell.
     return (
         <Suspense fallback={<ShopSkeleton />}>
             <ShopInner />

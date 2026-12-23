@@ -1,4 +1,19 @@
 import type { NextConfig } from "next";
+import { CATEGORIES } from "./lib/categories";
+
+// /shop?cat=Tools (or ?category=...) -> /shop/category/hand-tools
+const categoryQueryRedirects = CATEGORIES.flatMap((c) => {
+  const names = [c.slug, c.categoryKey, c.name, ...c.aliases];
+  const values = Array.from(new Set(names.flatMap((v) => [v, v.toLowerCase()])));
+  return values.flatMap((value) =>
+    ["cat", "category"].map((key) => ({
+      source: "/shop",
+      has: [{ type: "query" as const, key, value }],
+      destination: `/shop/category/${c.slug}`,
+      permanent: true,
+    })),
+  );
+});
 
 const nextConfig: NextConfig = {
   trailingSlash: false,
@@ -66,6 +81,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Middleware may set refreshed auth cookies here; never share-cache it.
+        source: '/account/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }],
+      },
+      {
         // Lock the admin surface out of search indexes and iframes
         // entirely. Never let it be embedded anywhere.
         source: '/admin/:path*',
@@ -79,6 +99,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      ...categoryQueryRedirects,
+
       // 1. Category root-level shortcuts (resolves GSC redirect errors)
       { source: '/chemicals', destination: '/shop/category/chemicals', permanent: true },
       { source: '/packaging', destination: '/shop/category/packaging', permanent: true },
@@ -96,20 +118,20 @@ const nextConfig: NextConfig = {
       { source: '/shop/dinanaths-graphite-crucible', destination: '/shop/dinanaths-graphite-crucible-1405', permanent: true },
       { source: '/shop/e020a21b-e90e-4330-b619-f7ce9664564e', destination: '/shop/dinanaths-graphite-crucible-1405', permanent: true },
       { source: '/shop/magnetic-polishing-machine-8-inch', destination: '/shop/magnetic-polishing-machine-0743', permanent: true },
-      { source: '/shop/marathon-m4-lab-micromotor', destination: '/shop/marathon-m4-lab-micromotor-4222', permanent: true },
-      { source: '/shop/tik-tak-silver-cleaner', destination: '/shop/tik-tak-silver-cleaner-9990', permanent: true },
-      { source: '/shop/suhaga-goti-khaar-goti', destination: '/shop/suhaga-goti-khaar-goti-2749', permanent: true },
+      { source: '/shop/marathon-m4-lab-micromotor', destination: '/shop/marathon-m4-lab-micromotor-5146', permanent: true },
+      { source: '/shop/tik-tak-silver-cleaner', destination: '/shop/tik-tak-silver-cleaner-8225', permanent: true },
+      { source: '/shop/suhaga-goti-khaar-goti', destination: '/shop/suhaga-goti-khaar-goti-7767', permanent: true },
       { source: '/shop/nipper-cutter', destination: '/shop/dinanath-s-stainless-steel-mini-diagonal-nipper-4601', permanent: true },
-      { source: '/shop/lakh-bangle-choodi', destination: '/shop/lakh-bangle-choodi-9080', permanent: true },
-      { source: '/shop/metal-ear-piercing-gun-with-marking-pen-and-supporting-mirror', destination: '/shop/metal-ear-piercing-gun-with-marking-pen-and-supporting-mirror-3344', permanent: true },
-      { source: '/shop/foredom-machine-hang-up-flexible-shaft-hanging-machine', destination: '/shop/foredom-machine-hang-up-flexible-shaft-machine-for-multipurpose-task-carving-cutting-grinding-sanding-polishing-and-craft-work-professional-rotary-tool-with-variable-speed-contro-5584', permanent: true },
-      { source: '/shop/1kg-gold-silver-ingot-mould', destination: '/shop/1kg-gold-silver-ingot-mould-3321', permanent: true },
+      { source: '/shop/lakh-bangle-choodi', destination: '/shop/lakh-bangle-choodi-3331', permanent: true },
+      { source: '/shop/metal-ear-piercing-gun-with-marking-pen-and-supporting-mirror', destination: '/shop/metal-ear-piercing-gun-with-marking-pen-and-supporting-mirror-3915', permanent: true },
+      { source: '/shop/foredom-machine-hang-up-flexible-shaft-hanging-machine', destination: '/shop/foredom-machine-hang-up-flexible-shaft-machine-for-multipurpose-task-carving-cutting-grinding-sanding-polishing-and-craft-work-professional-rotary-tool-with-variable-speed-contro', permanent: true },
+      { source: '/shop/1kg-gold-silver-ingot-mould-3321', destination: '/shop/1kg-gold-silver-ingot-mould', permanent: true },
       { source: '/shop/2-in-1-manual-casting-machine', destination: '/shop/2-in-1-manual-casting-machine-2939', permanent: true },
       { source: '/shop/auto-clamp-wax-injector-with-vaccum-pump', destination: '/shop/auto-clamp-wax-injector-with-vaccum-pump-0837', permanent: true },
-      { source: '/shop/black-kasauti-gold-testing-stone-big-size', destination: '/shop/black-kasauti-gold-testing-stone-big-size-9772', permanent: true },
-      { source: '/shop/black-kasauti-gold-testing-stone-medium-size', destination: '/shop/black-kasauti-gold-testing-stone-medium-size-1414', permanent: true },
-      { source: '/shop/black-kasauti-gold-testing-stone-small-size', destination: '/shop/black-kasauti-gold-testing-stone-small-size-3233', permanent: true },
-      { source: '/shop/silver-coin-card-pack', destination: '/shop/silver-coin-card-pack-8046', permanent: true },
+      { source: '/shop/black-kasauti-gold-testing-stone-big-size', destination: '/shop/black-kasauti-gold-testing-stone-big-size-6675', permanent: true },
+      { source: '/shop/black-kasauti-gold-testing-stone-medium-size', destination: '/shop/black-kasauti-gold-testing-stone-medium-size-3076', permanent: true },
+      { source: '/shop/black-kasauti-gold-testing-stone-small-size', destination: '/shop/black-kasauti-gold-testing-stone-small-size-8148', permanent: true },
+      { source: '/shop/silver-coin-card-pack', destination: '/shop/silver-coin-card-pack-9989', permanent: true },
 
       // 4. Remove public exposure of /seed route
       {

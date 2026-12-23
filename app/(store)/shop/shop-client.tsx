@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Product } from '@/lib/data';
 import { useAppStore } from '@/lib/store';
@@ -30,14 +30,26 @@ const ALL_STORE_CATEGORIES = [
     { key: 'Casting & Metallurgy', label: 'Casting & Melting', icon: Flame, aliases: ['casting', 'metallurgy', 'casting & metallurgy', 'welding'] }
 ];
 
+// Isolated in its own Suspense boundary: in a static page, everything up to the
+// nearest boundary around useSearchParams() is left out of the prerendered HTML.
+function UrlFilterSync({ onChange }: { onChange: (category: string, search: string) => void }) {
+    const searchParams = useSearchParams();
+
+    useEffect(() => {
+        onChange(
+            searchParams.get('cat') || 'All',
+            searchParams.get('search') || searchParams.get('q') || ''
+        );
+    }, [searchParams, onChange]);
+
+    return null;
+}
+
 export function ShopClient({ initialProducts = [] }: { initialProducts: Product[] }) {
     const { mode, language, viewedProducts, wishlist, searchHistory, recordSearch } = useAppStore();
     const t = translations[language];
     const isRetail = mode === 'retail';
-    const searchParams = useSearchParams();
     const router = useRouter();
-    const initialCategory = searchParams.get('cat') || 'All';
-    const initialSearch = searchParams.get('search') || searchParams.get('q') || '';
 
     const allCategoryKeys = ALL_STORE_CATEGORIES.map(c => c.key);
     const initialCats = allCategoryKeys;
@@ -48,8 +60,8 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
     const [categories, setCategories] = useState<string[]>(initialCats);
 
     // Filter & Search State
-    const [searchQuery, setSearchQuery] = useState(initialSearch);
-    const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState('All');
     const [priceRange, setPriceRange] = useState(500000);
     const [minPrice, setMinPrice] = useState(0);
     const [inStockOnly, setInStockOnly] = useState(false);
@@ -64,7 +76,7 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
     const { scrollY } = useScroll();
     const headerY = useTransform(scrollY, [0, 200], [0, -20]);
 
-    // SSR preloads products with 60s revalidate — skip redundant client refetch on initial paint.
+    // The server preloads products (ISR) — skip redundant client refetch on initial paint.
     // If server fetch returned empty (fallback to local), refresh once from Supabase.
     useEffect(() => {
         if (initialProducts && initialProducts.length > 0) return;
@@ -80,14 +92,10 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
         return () => { cancelled = true; };
     }, [initialProducts]);
 
-    useEffect(() => {
-        const cat = searchParams.get('cat');
-        if (cat) setSelectedCategory(cat);
-        else setSelectedCategory('All');
-
-        const search = searchParams.get('search') || searchParams.get('q') || '';
+    const syncFromUrl = useCallback((category: string, search: string) => {
+        setSelectedCategory(category);
         setSearchQuery(search);
-    }, [searchParams]);
+    }, []);
 
     // Debounced search-history recorder: once the user stops typing for
     // 800ms and the term has >=3 chars, log it as a signal for the
@@ -207,6 +215,10 @@ export function ShopClient({ initialProducts = [] }: { initialProducts: Product[
     return (
         <div className="min-h-screen bg-surface-2 text-text-primary pt-2 sm:pt-4 md:pt-6 pb-20 selection:bg-gold-primary/30 overflow-x-hidden">
             
+            <Suspense fallback={null}>
+                <UrlFilterSync onChange={syncFromUrl} />
+            </Suspense>
+
             {/* Ambient Background Glows */}
             <div className="fixed inset-0 pointer-events-none z-0">
                 <div className="absolute top-[10%] left-[-5%] w-[40vw] h-[40vw] bg-[#966E2E]/5 blur-[120px] rounded-full" />
