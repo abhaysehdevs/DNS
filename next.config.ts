@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { CATEGORIES } from "./lib/categories";
+import { fetchSavedRedirects, mergeRedirects } from "./lib/saved-redirects";
 
 // /shop?cat=Tools (or ?category=...) -> /shop/category/hand-tools
 const categoryQueryRedirects = CATEGORIES.flatMap((c) => {
@@ -98,7 +99,7 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [
+    const fixed = [
       ...categoryQueryRedirects,
 
       // 1. Category root-level shortcuts (resolves GSC redirect errors)
@@ -145,6 +146,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
     ];
+    return mergeRedirects(fixed, await fetchSavedRedirects()) as typeof fixed;
   },
   async rewrites() {
     return [

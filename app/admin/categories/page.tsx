@@ -42,23 +42,16 @@ export default function CategoriesPage() {
     async function fetchCategories() {
         setLoading(true);
         try {
-            // Fetch categories with product counts from our custom view
-            const { data, error } = await supabase
-                .from('category_stats')
-                .select('*')
-                .order('name', { ascending: true });
+            // The category_stats view only has product counts, so the editable
+            // fields have to come from the table itself.
+            const [table, stats] = await Promise.all([
+                supabase.from('categories').select('*').order('name', { ascending: true }),
+                supabase.from('category_stats').select('id, product_count'),
+            ]);
+            if (table.error) throw table.error;
 
-            if (error) {
-                // Fallback to basic categories table if view fails
-                const { data: basicData, error: basicError } = await supabase
-                    .from('categories')
-                    .select('*')
-                    .order('display_order', { ascending: true });
-                
-                if (!basicError) setCategories(basicData || []);
-            } else {
-                setCategories(data || []);
-            }
+            const counts = new Map((stats.data || []).map(s => [s.id, s.product_count]));
+            setCategories((table.data || []).map(c => ({ ...c, product_count: counts.get(c.id) || 0 })));
         } catch (err) {
             console.error('Error fetching categories:', err);
         } finally {

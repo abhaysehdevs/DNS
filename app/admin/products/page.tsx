@@ -503,22 +503,17 @@ Provide a JSON object with:
                 throw new Error(`The slug "${targetSlug}" is already assigned to another active product. Please specify a unique slug.`);
             }
 
-            // Slug Change Confirmation and 301 Redirect Record
-            if (isEditing && originalSlug && targetSlug !== originalSlug) {
+            // Ask before changing a live product URL. The redirect is saved only
+            // after the product itself has saved.
+            const slugChanged = Boolean(isEditing && originalSlug && targetSlug !== originalSlug);
+            if (slugChanged) {
                 const confirmRedirect = confirm(
-                    `You changed the product slug from "${originalSlug}" to "${targetSlug}".\n\nWould you like to proceed and create a 301 permanent redirect record from /shop/${originalSlug} to /shop/${targetSlug}?`
+                    `You changed the product slug from "${originalSlug}" to "${targetSlug}".\n\nProceed and redirect /shop/${originalSlug} to /shop/${targetSlug}? The redirect starts working after the next deploy.`
                 );
                 if (!confirmRedirect) {
                     setFormLoading(false);
                     return;
                 }
-
-                // Create 301 redirect entry
-                await supabase.from('redirects').upsert({
-                    source_path: `/shop/${originalSlug}`,
-                    target_path: `/shop/${targetSlug}`,
-                    status_code: 301
-                }, { onConflict: 'source_path' });
             }
 
             const cleanSpecs = filterOutSeoKeys(currentProduct.specifications || {});
@@ -599,6 +594,21 @@ Provide a JSON object with:
 
             if (saveRes.error) {
                 throw new Error(saveRes.error.message || 'Database rejected the product payload.');
+            }
+
+            if (slugChanged) {
+                const oldPath = `/shop/${originalSlug}`;
+                const newPath = `/shop/${targetSlug}`;
+                // Renaming back to an earlier slug: drop that redirect to avoid a loop.
+                const { error: clearError } = await supabase.from('redirects').delete().eq('source_path', newPath);
+                const { error: redirectError } = await supabase.from('redirects').upsert(
+                    { source_path: oldPath, destination_path: newPath, status_code: 301 },
+                    { onConflict: 'source_path' }
+                );
+                const failed = clearError || redirectError;
+                if (failed) {
+                    alert(`The product was saved, but the redirect from ${oldPath} was not: ${failed.message}`);
+                }
             }
 
             // Log to server audit log
@@ -1558,7 +1568,7 @@ Provide a JSON object with:
                                             )}
                                             {isEditing && originalSlug && currentProduct.slug && currentProduct.slug !== originalSlug && (
                                                 <p className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 mt-1">
-                                                    ℹ️ Slug changed: Saving will automatically create a 301 permanent redirect from <code className="font-mono">/shop/{originalSlug}</code> to <code className="font-mono">/shop/{currentProduct.slug}</code> so external links do not break.
+                                                    ℹ️ Slug changed: Saving will create a 301 permanent redirect (live after the next deploy) from <code className="font-mono">/shop/{originalSlug}</code> to <code className="font-mono">/shop/{currentProduct.slug}</code> so external links do not break.
                                                 </p>
                                             )}
                                         </div>
