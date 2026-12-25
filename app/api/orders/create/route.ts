@@ -91,8 +91,10 @@ export async function POST(req: Request) {
             // doesn't block the order being saved.
             let lastError: any = null;
             for (let i = 0; i < 12; i++) {
-                const { error } = await supabase.from('orders').upsert(orderPayload, { onConflict: 'id' });
-                if (!error) { lastError = null; break; }
+                // Plain insert: the public key may add orders but not read or change them.
+                const { error } = await supabase.from('orders').insert(orderPayload);
+                // 23505: this order id is already saved.
+                if (!error || error.code === '23505') { lastError = null; break; }
                 lastError = error;
                 const msg = String(error.message || '');
                 const missing = msg.match(/Could not find the '([^']+)' column/i)?.[1]
@@ -105,7 +107,7 @@ export async function POST(req: Request) {
                 break;
             }
             if (lastError) {
-                console.error('Order upsert error:', lastError);
+                console.error('Order insert error:', lastError);
                 orderInsertError = lastError.message;
             }
         } catch (e: any) {

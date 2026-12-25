@@ -29,26 +29,14 @@ export function TrackOrderClient() {
             const cleanOrderId = orderId.trim();
             const cleanIdentifier = identifier.trim().toLowerCase();
 
-            // Try query matching either customer_email OR customer_phone
-            let query = supabase.from('orders').select('*');
-
-            if (cleanOrderId.length >= 8) {
-                // Check if full UUID or partial
-                query = query.ilike('id', `${cleanOrderId}%`);
-            } else {
-                query = query.eq('id', cleanOrderId);
-            }
-
-            const { data: matchedOrders, error: orderErr } = await query;
+            // Orders are not publicly readable; this function returns one only
+            // when the reference and the email or phone both match.
+            const { data: foundOrder, error: orderErr } = await supabase.rpc('track_order', {
+                p_ref: cleanOrderId,
+                p_contact: cleanIdentifier,
+            });
 
             if (orderErr) throw orderErr;
-
-            const foundOrder = (matchedOrders || []).find((o: any) => {
-                const em = (o.customer_email || '').toLowerCase();
-                const ph = (o.customer_phone || '').replace(/\D/g, '');
-                const cleanPhone = cleanIdentifier.replace(/\D/g, '');
-                return em === cleanIdentifier || (cleanPhone.length >= 10 && ph.includes(cleanPhone));
-            });
 
             if (!foundOrder) {
                 setError('No order was found matching the provided Order ID and Email/Phone. Please check your confirmation SMS or contact our workshop desk.');
@@ -56,14 +44,8 @@ export function TrackOrderClient() {
                 return;
             }
 
-            // Fetch order items
-            const { data: itemsData } = await supabase
-                .from('order_items')
-                .select('*')
-                .eq('order_id', foundOrder.id);
-
             setOrder(foundOrder);
-            setOrderItems(itemsData || []);
+            setOrderItems(foundOrder.order_items || []);
             setSearched(true);
         } catch (err: any) {
             console.error('Error tracking order:', err);

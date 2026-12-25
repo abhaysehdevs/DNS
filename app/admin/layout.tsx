@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Package, ShoppingCart, Users, Settings, Home, LayoutDashboard, Database, Bell, Check, Trash2, LogOut, X, Menu, Grid, Layout, Tag, Mail, Sparkles } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { isAdminUser } from '@/lib/admin';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminAiAssistant from '@/components/admin/admin-ai-assistant';
 import { AdminPwa } from '@/components/admin/admin-pwa';
@@ -14,8 +15,9 @@ import { AdminPwa } from '@/components/admin/admin-pwa';
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
-    const { isAdminAuthenticated, logoutAdmin, notifications, markNotificationAsRead, clearNotifications, addNotification, adminSettings, updateAdminSettings } = useAppStore();
+    const { isAdminAuthenticated, loginAdmin, logoutAdmin, notifications, markNotificationAsRead, clearNotifications, addNotification, adminSettings, updateAdminSettings } = useAppStore();
 
+    const [isVerified, setIsVerified] = useState(false);
     const [showNotifications, setShowNotifications] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const unreadCount = notifications.filter(n => !n.read).length;
@@ -82,17 +84,31 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         loadSettings();
     }, []);
 
-    // Strict Authorized Email & Session Check
+    // Only a Google session for the admin account opens the panel. The database
+    // rules enforce the same thing; this just keeps everyone else out of the UI.
     useEffect(() => {
         if (pathname === '/admin/login') return;
 
-        const hasActiveSession = typeof window !== 'undefined' && sessionStorage.getItem('dns_admin_session_active') === 'true';
-        const adminEmail = typeof window !== 'undefined' ? sessionStorage.getItem('dns_admin_email') : null;
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session && isAdminUser(session.user)) {
+                sessionStorage.setItem('dns_admin_session_active', 'true');
+                sessionStorage.setItem('dns_admin_email', session.user.email!.toLowerCase());
+                loginAdmin();
+                setIsVerified(true);
+            } else {
+                setIsVerified(false);
+                logoutAdmin();
+                router.push('/admin/login');
+            }
+        });
+    }, [pathname, router, loginAdmin, logoutAdmin]);
 
-        if (!hasActiveSession || adminEmail !== 'ajayabhay12872@gmail.com') {
-            router.push('/admin/login');
-        }
-    }, [isAdminAuthenticated, pathname, router]);
+    const handleLogout = async () => {
+        await supabase.auth.signOut();
+        setIsVerified(false);
+        logoutAdmin();
+        router.push('/admin/login');
+    };
 
     // ADMIN SESSION TRACKING (Server-side IP & Diagnostic Logging)
     useEffect(() => {
@@ -177,7 +193,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         return <>{children}</>;
     }
 
-    if (!isAdminAuthenticated) {
+    if (!isVerified || !isAdminAuthenticated) {
         return null; // or a loading spinner while redirecting
     }
 
@@ -264,7 +280,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
                             <div className="p-4 border-t border-[#E8E2D5]">
                                 <button
-                                    onClick={() => logoutAdmin()}
+                                    onClick={handleLogout}
                                     className="w-full flex items-center gap-2 px-3 py-3 text-base text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                                 >
                                     <LogOut size={20} /> Logout
@@ -319,7 +335,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
                 <div className="p-4 border-t border-[#E8E2D5] space-y-2">
                     <button
-                        onClick={() => logoutAdmin()}
+                        onClick={handleLogout}
                         className="w-full flex items-center gap-2 px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                     >
                         <LogOut size={16} /> Logout

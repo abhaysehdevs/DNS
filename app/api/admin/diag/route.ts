@@ -1,3 +1,4 @@
+import { rejectNonAdmin } from '@/lib/admin-server';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
@@ -10,6 +11,9 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 // each table (no row data). Gated by ADMIN_SYNC_SECRET so it can't be
 // used to infer schema anonymously.
 export async function GET(req: Request) {
+    const denied = await rejectNonAdmin();
+    if (denied) return denied;
+
     if (!supabaseUrl || !serviceKey) {
         return NextResponse.json({ error: 'SUPABASE_SERVICE_ROLE_KEY not set' }, { status: 500 });
     }

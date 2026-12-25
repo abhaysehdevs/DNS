@@ -4,43 +4,28 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { ShieldCheck, Mail, ArrowRight, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { isAdminUser } from '@/lib/admin';
+import { ShieldCheck, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-
-const AUTHORIZED_ADMIN_EMAIL = 'ajayabhay12872@gmail.com';
 
 export default function AdminLoginPage() {
     const router = useRouter();
-    const { loginAdmin, isAdminAuthenticated } = useAppStore();
+    const { loginAdmin } = useAppStore();
 
-    const [email, setEmail] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [successMsg, setSuccessMsg] = useState('');
-    const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
-
-    // If already authenticated, redirect to admin
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const hasSession = sessionStorage.getItem('dns_admin_session_active') === 'true';
-            const adminEmail = sessionStorage.getItem('dns_admin_email');
-            if ((isAdminAuthenticated || hasSession) && adminEmail === AUTHORIZED_ADMIN_EMAIL) {
-                router.replace('/admin');
-            }
-        }
-    }, [isAdminAuthenticated, router]);
 
     // Check if user returned from Google OAuth
     useEffect(() => {
         const checkOAuthUser = async () => {
             try {
                 const { data: { session } } = await supabase.auth.getSession();
-                if (session?.user?.email) {
-                    const userEmail = session.user.email.trim().toLowerCase();
-                    if (userEmail === AUTHORIZED_ADMIN_EMAIL) {
-                        grantAccess(userEmail);
+                if (session?.user) {
+                    if (isAdminUser(session.user)) {
+                        grantAccess(session.user.email!.toLowerCase());
                     } else {
-                        setErrorMsg(`Access Denied: ${userEmail} is not authorized for Admin access.`);
+                        setErrorMsg(`Access Denied: ${session.user.email} is not authorized for Admin access.`);
                     }
                 }
             } catch (e) {}
@@ -58,22 +43,6 @@ export default function AdminLoginPage() {
         setTimeout(() => {
             router.push('/admin');
         }, 500);
-    };
-
-    const handleEmailSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setErrorMsg('');
-        setSuccessMsg('');
-        setLoading(true);
-
-        const cleanEmail = email.trim().toLowerCase();
-
-        if (cleanEmail === AUTHORIZED_ADMIN_EMAIL) {
-            grantAccess(cleanEmail);
-        } else {
-            setLoading(false);
-            setErrorMsg('ACCESS DENIED: This email address is not authorized to access the Admin Panel.');
-        }
     };
 
     const handleGoogleAdminLogin = async () => {
@@ -122,7 +91,7 @@ export default function AdminLoginPage() {
                         Admin <span className="text-[#966E2E]">Portal</span>
                     </h1>
                     <p className="text-[#71717A] text-xs font-bold uppercase tracking-wider mt-2">
-                        Enter authorized admin email to proceed
+                        Sign in with the authorized Google account
                     </p>
                 </div>
 
@@ -157,7 +126,7 @@ export default function AdminLoginPage() {
                 <button
                     type="button"
                     onClick={handleGoogleAdminLogin}
-                    disabled={googleLoading || loading}
+                    disabled={googleLoading}
                     className="w-full h-14 bg-[#FAF9F5] hover:bg-[#F3EFE6] border border-[#E8E2D5] hover:border-[#966E2E]/40 rounded-2xl flex items-center justify-center gap-3 font-bold text-xs uppercase tracking-wider text-[#18181B] transition-all mb-6 shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                     {googleLoading ? (
@@ -172,50 +141,6 @@ export default function AdminLoginPage() {
                     )}
                     <span>Sign in with Admin Google</span>
                 </button>
-
-                <div className="relative flex justify-center text-[9px] font-black uppercase tracking-[0.3em] text-[#71717A] my-6">
-                    <div className="absolute inset-0 flex items-center"><div className="w-full h-px bg-[#E8E2D5]" /></div>
-                    <span className="bg-white px-3 relative z-10">Or Enter Admin Email</span>
-                </div>
-
-                {/* Email Direct Login Form */}
-                <form onSubmit={handleEmailSubmit} className="space-y-5">
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#71717A] ml-2">
-                            Admin Email Address
-                        </label>
-                        <div className="relative group">
-                            <Mail className="absolute left-5 top-1/2 -translate-y-1/2 text-[#71717A] group-focus-within:text-[#966E2E] transition-colors" size={18} />
-                            <input
-                                required
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="admin@domain.com"
-                                autoComplete="off"
-                                className="w-full h-14 bg-[#FAF9F5] border border-[#E8E2D5] rounded-2xl pl-14 pr-5 text-[#18181B] placeholder-[#A1A1AA] focus:border-[#966E2E] focus:outline-none transition-all font-bold text-xs"
-                            />
-                        </div>
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full h-14 bg-[#966E2E] hover:bg-[#7D5A25] text-white font-black text-xs uppercase tracking-[0.2em] rounded-2xl transition-all shadow-md hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                    >
-                        {loading ? (
-                            <div className="flex items-center gap-2">
-                                <Loader2 className="animate-spin" size={18} />
-                                <span>Verifying Clearance...</span>
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2">
-                                <span>Open Admin Panel</span>
-                                <ArrowRight size={16} />
-                            </div>
-                        )}
-                    </button>
-                </form>
 
                 <div className="mt-8 text-center pt-4 border-t border-[#E8E2D5]">
                     <p className="text-[9px] font-mono text-[#71717A] uppercase tracking-widest">

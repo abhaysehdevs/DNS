@@ -1,8 +1,12 @@
+import { rejectNonAdmin } from '@/lib/admin-server';
 import { NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/admin-ai/ai-tools';
 
 export async function POST(req: Request) {
     try {
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
         const body = await req.json();
         const {
             name,
@@ -24,7 +28,7 @@ export async function POST(req: Request) {
         let apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY;
         if (!apiKey) {
             try {
-                const supabase = getAdminSupabase();
+                const supabase = await getAdminSupabase();
                 const { data } = await supabase.from('site_settings').select('settings').eq('key', 'global').single();
                 if (data?.settings?.geminiApiKey) {
                     apiKey = data.settings.geminiApiKey;

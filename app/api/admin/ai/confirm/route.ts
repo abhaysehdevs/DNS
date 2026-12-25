@@ -1,3 +1,4 @@
+import { rejectNonAdmin } from '@/lib/admin-server';
 import { NextResponse } from 'next/server';
 import { executeAdminTool } from '@/lib/admin-ai/ai-client';
 import { getAdminSupabase } from '@/lib/admin-ai/ai-tools';
@@ -6,12 +7,15 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
     try {
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
         const body = await req.json();
         const { action, args, typedConfirmation } = body;
         const adminEmail = req.headers.get('x-admin-email') || 'ajayabhay12872@gmail.com';
 
         // Check if AI write actions are disabled globally
-        const supabase = getAdminSupabase();
+        const supabase = await getAdminSupabase();
         const { data: siteSettings } = await supabase
             .from('site_settings')
             .select('settings')

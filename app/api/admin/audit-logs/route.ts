@@ -1,23 +1,21 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { rejectNonAdmin, getSessionSupabase } from '@/lib/admin-server';
 
 export const dynamic = 'force-dynamic';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder';
 
-function getAdminClient() {
-    return createClient(supabaseUrl, supabaseKey);
-}
 
 // GET: Retrieve audit log records
 export async function GET(req: Request) {
     try {
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
         const { searchParams } = new URL(req.url);
         const limit = Math.min(Number(searchParams.get('limit')) || 50, 200);
         const resourceType = searchParams.get('resource_type');
 
-        const supabase = getAdminClient();
+        const supabase = await getSessionSupabase();
         let query = supabase
             .from('audit_logs')
             .select('*')
@@ -43,13 +41,16 @@ export async function GET(req: Request) {
 // POST: Record an audit log entry
 export async function POST(req: Request) {
     try {
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
         const body = await req.json();
         const { userEmail, action, resourceType, resourceId, details } = body;
 
         const forwarded = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || '127.0.0.1';
         const clientIp = forwarded.split(',')[0].trim();
 
-        const supabase = getAdminClient();
+        const supabase = await getSessionSupabase();
         const { data, error } = await supabase
             .from('audit_logs')
             .insert({

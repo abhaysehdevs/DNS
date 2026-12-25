@@ -1,11 +1,7 @@
-import { createClient } from '@supabase/supabase-js';
+import { getSessionSupabase } from '@/lib/admin-server';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder';
-
-export function getAdminSupabase() {
-    return createClient(supabaseUrl, supabaseKey);
-}
+// Acts as the signed-in admin; the calling routes check who that is.
+export const getAdminSupabase = getSessionSupabase;
 
 export interface ToolExecutionResult {
     success: boolean;
@@ -31,7 +27,7 @@ export async function createProduct(args: {
     features?: string[];
     image?: string;
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const baseSlug = (args.name || 'product')
             .toLowerCase()
@@ -113,7 +109,7 @@ export async function updateProduct(args: {
         name?: string;
     };
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         let productId = args.id;
 
@@ -179,7 +175,7 @@ export async function updateProduct(args: {
 }
 
 export async function deleteProduct(args: { id?: string; name?: string }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         let productId = args.id;
         let productName = args.name || '';
@@ -236,7 +232,7 @@ export async function getProducts(args?: {
     lowStockOnly?: boolean;
     limit?: number;
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         let query = supabase.from('products').select('*');
 
@@ -278,7 +274,7 @@ export async function getProducts(args?: {
 // ---------------- ORDERS ----------------
 
 export async function getOrdersSummary(): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const { data: orders, error } = await supabase
             .from('orders')
@@ -346,7 +342,7 @@ export async function getOrders(args?: {
     orderId?: string;
     limit?: number;
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         let query = supabase.from('orders').select('*');
 
@@ -386,7 +382,7 @@ export async function updateOrderStatus(args: {
     orderId: string;
     newStatus: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         // Find exact or partial order ID match
         let targetId = args.orderId;
@@ -436,7 +432,7 @@ export async function createCoupon(args: {
     expiry_date?: string;
     usage_limit?: number;
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const payload = {
             code: args.code.toUpperCase().replace(/\s/g, ''),
@@ -469,7 +465,7 @@ export async function createCoupon(args: {
 }
 
 export async function listCoupons(): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const { data, error } = await supabase.from('coupons').select('*').order('created_at', { ascending: false });
         if (error) throw error;
@@ -491,7 +487,7 @@ export async function listCoupons(): Promise<ToolExecutionResult> {
 }
 
 export async function toggleCoupon(args: { code: string; active: boolean }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const { data, error } = await supabase
             .from('coupons')
@@ -521,7 +517,7 @@ export async function toggleCoupon(args: { code: string; active: boolean }): Pro
 // ---------------- CATEGORIES ----------------
 
 export async function listCategories(): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const { data, error } = await supabase.from('categories').select('*').order('display_order', { ascending: true });
         if (error) throw error;
@@ -548,7 +544,7 @@ export async function createCategory(args: {
     image_url?: string;
     is_featured?: boolean;
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const slug = args.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
         const payload = {
@@ -582,7 +578,7 @@ export async function createCategory(args: {
 // ---------------- CUSTOMERS & SUBSCRIBERS ----------------
 
 export async function getCustomersSummary(): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         // Collect customer details from orders
         const { data: orders, error } = await supabase
@@ -643,7 +639,7 @@ export async function getCustomersSummary(): Promise<ToolExecutionResult> {
 }
 
 export async function getSubscribers(): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const { data, error } = await supabase.from('newsletter_subscribers').select('*').order('created_at', { ascending: false });
         if (error) throw error;
@@ -667,7 +663,7 @@ export async function getSubscribers(): Promise<ToolExecutionResult> {
 // ---------------- SITE SETTINGS ----------------
 
 export async function getSiteSettings(): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const { data, error } = await supabase.from('site_settings').select('settings').eq('key', 'global').single();
         if (error) throw error;
@@ -689,7 +685,7 @@ export async function getSiteSettings(): Promise<ToolExecutionResult> {
 }
 
 export async function updateSiteSettings(args: { updates: Record<string, any> }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const { data: existing } = await supabase.from('site_settings').select('settings').eq('key', 'global').single();
         const mergedSettings = { ...(existing?.settings || {}), ...args.updates };
@@ -738,7 +734,7 @@ export async function bulkUpdateProducts(args: {
         category?: string;
     };
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const payload: any = { ...args.updates };
         if (payload.quantity !== undefined && payload.in_stock === undefined) {
@@ -788,7 +784,7 @@ export async function bulkUpdateOrders(args: {
     fromStatus?: string;
     newStatus: string;
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         let query = supabase.from('orders').update({ status: args.newStatus });
         if (args.fromStatus && args.fromStatus !== 'all') {
@@ -823,7 +819,7 @@ export async function executeAdminAction(args: {
     data?: any;
     limit?: number;
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         const allowedTables = [
             'products', 'orders', 'categories', 'coupons', 
@@ -928,7 +924,7 @@ export async function generateProductDescriptionAndSeo(args: {
     name?: string;
     applyToDb?: boolean;
 }): Promise<ToolExecutionResult> {
-    const supabase = getAdminSupabase();
+    const supabase = await getAdminSupabase();
     try {
         let product: any = null;
         if (args.id) {

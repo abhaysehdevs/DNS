@@ -1,7 +1,11 @@
+import { rejectNonAdmin } from '@/lib/admin-server';
 import { NextResponse } from 'next/server';
 
 export async function POST(req: Request) {
     try {
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
         const body = await req.json();
         const { subject, headline, content, ctaLabel, ctaLink, recipients } = body;
 

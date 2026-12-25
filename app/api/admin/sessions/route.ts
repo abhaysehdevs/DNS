@@ -1,14 +1,7 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { rejectNonAdmin, getSessionSupabase } from '@/lib/admin-server';
 
 export const dynamic = 'force-dynamic';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder';
-
-function getAdminClient() {
-    return createClient(supabaseUrl, supabaseKey);
-}
 
 function parseClientDetails(req: Request) {
     const forwarded = req.headers.get('x-forwarded-for');
@@ -45,7 +38,10 @@ function parseClientDetails(req: Request) {
 // GET: Retrieve all active admin sessions
 export async function GET() {
     try {
-        const supabase = getAdminClient();
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
+        const supabase = await getSessionSupabase();
         const { data, error } = await supabase
             .from('admin_sessions')
             .select('*')
@@ -67,10 +63,13 @@ export async function GET() {
 // POST: Register or update a session heartbeat
 export async function POST(req: Request) {
     try {
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
         const body = await req.json().catch(() => ({}));
         const { sessionId, userEmail } = body;
         const details = parseClientDetails(req);
-        const supabase = getAdminClient();
+        const supabase = await getSessionSupabase();
 
         if (sessionId) {
             // Check if session has been revoked
@@ -139,9 +138,12 @@ export async function POST(req: Request) {
 // DELETE: Revoke a single session or all other sessions
 export async function DELETE(req: Request) {
     try {
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
         const body = await req.json().catch(() => ({}));
         const { sessionId, revokeAllOthers, currentSessionId } = body;
-        const supabase = getAdminClient();
+        const supabase = await getSessionSupabase();
 
         if (revokeAllOthers && currentSessionId) {
             // Revoke all sessions except the current one

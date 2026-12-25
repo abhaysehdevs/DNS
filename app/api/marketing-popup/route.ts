@@ -1,3 +1,4 @@
+import { rejectNonAdmin, getSessionSupabase } from '@/lib/admin-server';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
@@ -64,6 +65,9 @@ export async function GET() {
 // POST or PUT: Update or create marketing popup configuration
 export async function POST(req: Request) {
     try {
+        const denied = await rejectNonAdmin();
+        if (denied) return denied;
+
         const body = await req.json();
         const {
             isActive = false,
@@ -81,7 +85,7 @@ export async function POST(req: Request) {
             );
         }
 
-        const supabase = getSupabaseClient();
+        const supabase = await getSessionSupabase();
 
         // 1. Try to find existing record ID
         const { data: existing } = await supabase
@@ -140,5 +144,8 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
+    const denied = await rejectNonAdmin();
+    if (denied) return denied;
+
     return POST(req);
 }

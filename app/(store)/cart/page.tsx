@@ -282,37 +282,8 @@ export default function CartPage() {
             console.error('Server order route error:', apiErr);
         }
 
-        // 2. Immediate direct write
+        // The order itself is recorded by the API route above.
         try {
-            await supabase.from('orders').upsert({
-                id: orderId,
-                customer_name: formData.name,
-                customer_email: formData.email,
-                customer_phone: formData.phone,
-                shipping_address: `${formData.address}${pincode ? ` (Pincode: ${pincode})` : ''}`,
-                total_amount: finalTotal,
-                discount_amount: discountAmount,
-                coupon_code: appliedCoupon?.code || null,
-                status: 'pending',
-                payment_status: 'pending',
-                payment_method: orderMethod,
-                type: mode
-            }, { onConflict: 'id' });
-
-            const dbOrderItems = cart.map(item => {
-                const product = cartProducts.find(p => p.id === item.productId);
-                return {
-                    order_id: orderId,
-                    product_id: item.productId,
-                    product_name: product?.name || 'Unknown Product',
-                    variant_name: item.variantName || null,
-                    quantity: item.quantity,
-                    price: item.price,
-                    subtotal: item.price * item.quantity
-                };
-            });
-            await supabase.from('order_items').insert(dbOrderItems);
-
             if (appliedCoupon) {
                 await supabase.rpc('increment_coupon_usage', { coupon_id: appliedCoupon.id });
             }
