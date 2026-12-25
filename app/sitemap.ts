@@ -6,9 +6,9 @@ import { BLOG_POSTS } from '@/lib/blog-data'
 import { initialBlogPosts } from '@/lib/data'
 import { SITE_CONFIG } from '@/lib/site-config'
 
-// Built at deploy time: new or edited products and blog posts appear after
-// the next deploy (the deployed cache is read-only).
-export const revalidate = false
+// Regenerate every 4 hours so new/edited products and blog posts
+// appear in the sitemap without waiting for a redeploy.
+export const revalidate = 14400
 
 function cleanXmlUrl(url: string): string {
     return url

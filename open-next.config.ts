@@ -1,16 +1,19 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-import staticAssetsIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/static-assets-incremental-cache";
+import r2IncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache";
+import { withRegionalCache } from "@opennextjs/cloudflare/overrides/incremental-cache/regional-cache";
+import doQueue from "@opennextjs/cloudflare/overrides/queue/do-queue";
+import doShardedTagCache from "@opennextjs/cloudflare/overrides/tag-cache/do-sharded-tag-cache";
 
-// Serves pages prerendered at build time without running the Next.js server,
-// which keeps CPU use within the free Workers limit. The cache is read-only:
-// product and price changes appear after the next deploy.
 const config = defineCloudflareConfig({
-  incrementalCache: staticAssetsIncrementalCache,
+  incrementalCache: withRegionalCache(r2IncrementalCache, { mode: "short-lived" }),
+  queue: doQueue,
+  tagCache: doShardedTagCache({ baseShardSize: 4 }),
+  // Serve cached ISR pages without booting the Next.js server (less CPU).
   enableCacheInterception: true,
 });
 
-// "npm run build" runs the OpenNext build, so the Cloudflare build command can be
-// either that or "npx opennextjs-cloudflare build". This is the Next.js step inside it.
+// "npm run build" runs the OpenNext build, so this must name the Next.js step
+// directly or the build calls itself.
 config.buildCommand = "npx next build --webpack";
 
 export default config;

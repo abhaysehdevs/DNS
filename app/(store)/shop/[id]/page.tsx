@@ -10,9 +10,8 @@ import { RETURN_POLICY } from '@/lib/policies';
 import { withGeneratedSeoFallback } from '@/lib/seo-generator';
 
 export const dynamicParams = true;
-// No time-based revalidation: the deployed cache is read-only, so an expired
-// page would be rendered on every visit. Changes appear after a redeploy.
-export const revalidate = false;
+// ISR: cached and regenerated at most every 4 hours to save server CPU.
+export const revalidate = 14400; // 4 hours
 
 export async function generateStaticParams() {
     let slugs: string[] = [];

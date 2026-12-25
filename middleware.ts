@@ -5,15 +5,9 @@ export async function middleware(request: NextRequest) {
   return await createClient(request);
 }
 
+// Only admin and account pages need the Supabase session refresh. Public pages
+// must not run this, so they can be served from cache.
+// Keep this file named middleware.ts: Cloudflare support for proxy.ts is experimental.
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * Feel free to modify this pattern to include more paths.
-     */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
+  matcher: ['/admin/:path*', '/account/:path*'],
 };
