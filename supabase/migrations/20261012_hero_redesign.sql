@@ -28,10 +28,4 @@ ALTER TABLE homepage_banners ADD COLUMN IF NOT EXISTS trust_items JSONB DEFAULT 
 ALTER TABLE homepage_banners ADD COLUMN IF NOT EXISTS start_date TIMESTAMP WITH TIME ZONE;
 ALTER TABLE homepage_banners ADD COLUMN IF NOT EXISTS end_date TIMESTAMP WITH TIME ZONE;
 
--- 3. Ensure RLS policies on homepage_banners allow public read and authenticated management
-ALTER TABLE homepage_banners ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Public Read Banners" ON homepage_banners;
-CREATE POLICY "Public Read Banners" ON homepage_banners FOR SELECT USING (true);
-
-DROP POLICY IF EXISTS "Admin All Banners" ON homepage_banners;
-CREATE POLICY "Admin All Banners" ON homepage_banners FOR ALL USING (true);
+-- Access rules for homepage_banners live in database_scripts/secure_access.sql.

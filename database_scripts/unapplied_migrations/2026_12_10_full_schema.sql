@@ -1,3 +1,5 @@
+-- NOT A MIGRATION: kept for reference. Do not run as is: its access rules would
+-- undo the lock-down in database_scripts/secure_access.sql.
 -- =============================================================
 -- Dinanath & Sons — full schema migration
 -- Idempotent: safe to run multiple times. Paste into Supabase

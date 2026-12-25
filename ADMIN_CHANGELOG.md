@@ -8,7 +8,7 @@ All changes made to the Dinanath & Sons Admin Panel (`/admin/*`), database schem
 
 ### 1.1 Database Schema Alignment & SEO Fixes
 - **Root Cause**: Product edit saves triggered repeated `400` errors (`PGRST204: Could not find 'seo_description' column of 'products' in schema cache`) because PostgREST lacked canonical SEO columns (`meta_title`, `meta_description`, `meta_keywords`, `slug`). The frontend repeatedly stripped keys and retried in an 6-pass loop, losing keywords and preventing slug persistence.
-- **Migration**: Added [`supabase/migrations/20261012_phase1_admin_fixes.sql`](file:///c:/Users/pc/Documents/GitHub/DNS/supabase/migrations/20261012_phase1_admin_fixes.sql) and [`database_scripts/phase1_admin_fixes.sql`](file:///c:/Users/pc/Documents/GitHub/DNS/database_scripts/phase1_admin_fixes.sql).
+- **Migration**: Added [`database_scripts/phase1_admin_fixes.sql`](file:///c:/Users/pc/Documents/GitHub/DNS/database_scripts/phase1_admin_fixes.sql).
   - Added additive columns: `meta_title text`, `meta_description text`, `meta_keywords text`, `slug text`, `canonical_url text`, `og_image_url text`, `noindex boolean default false`, and `deleted_at timestamptz default null` across `products`, `categories`, and `blog_posts`.
   - Added partial unique index `idx_products_slug_unique` on `products (slug)` where `deleted_at IS NULL`.
   - Backfilled existing `slug`, `seo_title`, `seo_description`, and `seo_keywords` from `specifications` JSONB into first-class columns so zero data is lost.

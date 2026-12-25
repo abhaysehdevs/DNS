@@ -1,3 +1,5 @@
+-- NOT A MIGRATION: kept for reference. Do not run as is: its access rules would
+-- undo the lock-down in database_scripts/secure_access.sql.
 -- ==============================================================================
 -- PHASE 1 MIGRATION: ADMIN RECOVERY, SEO METADATA, SAFETY & SESSIONS
 -- Dinanath & Sons Admin Panel Upgrade
