@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { ProductCard } from '@/components/product-card';
 import { SITE_CONFIG, getAbsoluteUrl } from '@/lib/site-config';
 
-export const revalidate = 60;
+export const revalidate = false;
 
 export const metadata: Metadata = {
     title: 'Special Offers & Workshop Deals | Dinanath & Sons',

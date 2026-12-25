@@ -10,9 +10,9 @@ import { RETURN_POLICY } from '@/lib/policies';
 import { withGeneratedSeoFallback } from '@/lib/seo-generator';
 
 export const dynamicParams = true;
-// Keep product detail pages fresh — revalidate every 60s so admin price
-// edits surface quickly without a redeploy.
-export const revalidate = 60;
+// No time-based revalidation: the deployed cache is read-only, so an expired
+// page would be rendered on every visit. Changes appear after a redeploy.
+export const revalidate = false;
 
 export async function generateStaticParams() {
     let slugs: string[] = [];
