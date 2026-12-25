@@ -4,11 +4,6 @@ import { findProductByIdOrSlug, getCanonicalProductSlug } from '@/lib/slug';
 import ProductClient from '@/app/(store)/shop/[id]/product-client';
 
 export const dynamicParams = true;
-export const revalidate = 14400; // 4 hours
-
-export function generateStaticParams() {
-    return []; // rendered on first visit, then cached
-}
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const params = await props.params;

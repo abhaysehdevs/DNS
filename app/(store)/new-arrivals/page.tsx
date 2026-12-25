@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { ProductCard } from '@/components/product-card';
 import { SITE_CONFIG, getAbsoluteUrl } from '@/lib/site-config';
 
-export const revalidate = 14400; // 4 hours
+export const revalidate = false;
 
 export const metadata: Metadata = {
     title: 'New Arrivals | Jewellery Tools & Machinery | Dinanath & Sons',

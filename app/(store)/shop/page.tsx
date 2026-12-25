@@ -6,7 +6,7 @@ import { ShopClient } from './shop-client';
 import { SITE_CONFIG, getAbsoluteUrl } from '@/lib/site-config';
 import { Suspense } from 'react';
 
-export const revalidate = 14400; // 4 hours
+export const revalidate = false;
 
 export const metadata: Metadata = {
     title: 'Jewellery Tools & Workshop Equipment Catalog | Dinanath & Sons',

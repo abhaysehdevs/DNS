@@ -6,28 +6,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Keep variables added in the Cloudflare dashboard when redeploying.
   "keep_vars": true,
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  },
-  "services": [
-    // Used by ISR revalidation. Must match "name" above.
-    { "binding": "WORKER_SELF_REFERENCE", "service": "dns" }
-  ],
-  // ISR page cache. Create once: npx wrangler r2 bucket create dinanath-next-cache
-  "r2_buckets": [
-    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "dinanath-next-cache" }
-  ],
-  "durable_objects": {
-    "bindings": [
-      // Time-based revalidation queue
-      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
-      // On-demand revalidation (revalidatePath)
-      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
-    ]
-  },
-  "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"] }
-  ],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "dns" }],
+  "images": { "binding": "IMAGES" },
   "observability": { "enabled": true }
 }

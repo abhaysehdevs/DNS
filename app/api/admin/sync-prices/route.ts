@@ -123,10 +123,6 @@ export async function POST(req: Request) {
         revalidatePath('/shop');
         revalidatePath('/');
         revalidatePath('/shop/[id]', 'page');
-        revalidatePath('/shop/category/[slug]', 'page');
-        revalidatePath('/product/[slug]', 'page');
-        revalidatePath('/new-arrivals');
-        revalidatePath('/offers');
     } catch {}
 
     return NextResponse.json({

@@ -11,8 +11,8 @@ import {
     getSanitizedProductTitle 
 } from '@/lib/product-copy';
 
-export const dynamic = 'force-static';
-export const revalidate = 14400; // 4 hours
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 function escapeXml(str: string | undefined | null): string {
     if (!str) return '';

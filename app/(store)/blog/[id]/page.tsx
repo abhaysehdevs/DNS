@@ -4,7 +4,6 @@ import BlogPostClient from './blog-post-client';
 import { Metadata } from 'next';
 
 export const dynamicParams = true;
-export const revalidate = 14400; // 4 hours
 
 export async function generateStaticParams() {
     const posts = await getAllBlogPosts();

@@ -11,7 +11,6 @@ import { ChevronRight, Wrench, Truck, Package } from 'lucide-react';
 import { SITE_CONFIG, getAbsoluteUrl } from '@/lib/site-config';
 
 export const dynamicParams = true;
-export const revalidate = 14400; // 4 hours
 
 export async function generateStaticParams() {
     const slugs = new Set<string>();
